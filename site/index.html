@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <title>Hopboard | Local Wi-Fi Clipboard for Windows and Android</title>
+  <meta name="description" content="Hopboard shares clipboard text between Windows and Android over local Wi-Fi. Copy and paste images and files between Windows PCs.">
+  <link rel="canonical" href="https://azrinfreeman.github.io/hopboard/">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="Hopboard | Local Wi-Fi Clipboard for Windows and Android">
+  <meta property="og:description" content="Hopboard shares clipboard text between Windows and Android over local Wi-Fi. Copy and paste images and files between Windows PCs.">
+  <meta property="og:url" content="https://azrinfreeman.github.io/hopboard/">
+  <meta property="og:image" content="https://azrinfreeman.github.io/hopboard/media/poster-hero.jpg">
+  <meta property="og:image:alt" content="Illustrated Hopboard trailer poster">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="stylesheet" href="styles.css">
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "SoftwareApplication",
+    "name": "Hopboard",
+    "url": "https://azrinfreeman.github.io/hopboard/",
+    "description": "Hopboard shares clipboard text between Windows and Android over local Wi-Fi. Copy and paste images and files between Windows PCs.",
+    "applicationCategory": "UtilitiesApplication",
+    "operatingSystem": "Windows 10 or 11, Android",
+    "softwareVersion": "0.3.1",
+    "downloadUrl": "https://github.com/Azrinfreeman/hopboard/releases/tag/v0.3.1",
+    "offers": { "@type": "Offer", "price": 0 }
+  }
+  </script>
+</head>
+<body>
+  <header class="frame bar">
+    <a class="brand" href="./">Hopboard</a>
+    <nav aria-label="Project"><a href="#setup">Setup</a><a href="https://github.com/Azrinfreeman/hopboard">GitHub</a></nav>
+  </header>
+  <main class="frame">
+    <section class="hero">
+      <div>
+        <h1>Your clipboard across devices</h1>
+        <p class="lead">Hopboard is a local Wi-Fi clipboard app for Windows and Android. Copy text, images, and files between Windows PCs, or send text to and from your Android phone.</p>
+        <div class="downloads">
+          <a class="button primary" href="https://github.com/Azrinfreeman/hopboard/releases/download/v0.3.1/Hopboard-Setup-0.3.1-x64.exe">Download for Windows</a>
+          <a class="button" href="https://github.com/Azrinfreeman/hopboard/releases/download/v0.3.1/Hopboard-Android-arm64.apk">Android preview</a>
+        </div>
+        <p class="note">v0.3.1 · Windows 10 or 11 x64 · Android ARM64</p>
+        <p class="note">Windows may warn about the unsigned installer. Find checksums and installation notes in the <a href="https://github.com/Azrinfreeman/hopboard/releases/tag/v0.3.1">release</a>.</p>
+      </div>
+      <img src="media/poster-copy-paste.jpg" width="1920" height="1080" alt="Illustrated Hopboard clipboard sharing across two Windows computers and an Android phone">
+    </section>
+    <section id="setup" class="split ruled">
+      <div>
+        <h2>Connect your devices</h2>
+        <ol>
+          <li>Install Hopboard and connect both devices to the same Wi-Fi.</li>
+          <li>Start a session on Windows, pair with a six-digit code or QR code, and approve the device on the host.</li>
+          <li>Enable automatic clipboard sharing on both PCs. Copy on one and paste on the other. On Android, use Hopboard to send and copy text.</li>
+        </ol>
+        <a href="https://github.com/Azrinfreeman/hopboard/blob/main/docs/USER_GUIDE.md">Read the setup guide</a>
+      </div>
+      <div>
+        <h2>Local by design</h2>
+        <p>Hopboard runs on your local network without a cloud account. Paired devices use encrypted connections. You approve which devices join and can revoke access later.</p>
+        <p>Hopboard skips items that Windows password managers mark as private when sharing automatically.</p>
+      </div>
+    </section>
+    <section class="ruled">
+      <h2>See Hopboard in action</h2>
+      <figure>
+        <video controls preload="none" playsinline poster="media/poster-hero.jpg" width="1920" height="1080" aria-label="One-minute Hopboard trailer">
+          <source src="media/Hopboard-Trailer.mp4" type="video/mp4">
+          <a href="media/Hopboard-Trailer.mp4">Download the trailer</a>
+        </video>
+        <figcaption>Illustrated demo of pairing, copy and paste between Windows PCs, and sending text from Android.</figcaption>
+      </figure>
+    </section>
+  </main>
+  <footer class="frame bar ruled">
+    <a href="https://github.com/Azrinfreeman/hopboard">Source code</a>
+    <a href="https://github.com/Azrinfreeman/hopboard/releases">Releases</a>
+    <a href="https://azrinfreeman.github.io/">Azrin Amran</a>
+  </footer>
+</body>
+</html>

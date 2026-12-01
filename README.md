@@ -1,6 +1,8 @@
 # Hopboard
 
-**Copy on one device, paste on another. Nothing leaves your Wi-Fi.**
+**Hopboard is a local Wi-Fi clipboard sharing app for Windows and Android.** Copy text, images, and files between Windows PCs, or send text between Windows and Android.
+
+[Visit the Hopboard website](https://azrinfreeman.github.io/hopboard/)
 
 Copy something on one PC and your other PCs on the same Wi-Fi get it, ready to paste: text, images, files and folders. Android phones can join too, but for now they send and receive through the app instead of the automatic clipboard. No account, no cloud server and no internet connection. Devices pair once with a six-digit code, and every connection is encrypted and certificate-pinned.
 
