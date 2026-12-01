@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 920 110" role="img" aria-label="Day 1, Week 1, Week 4, Week 8">
+  <rect width="920" height="110" rx="8" fill="#eef3fa"/>
+  <g font-family="Arial, sans-serif">
+    <text x="25" y="44" fill="#0053a3" font-size="22" font-weight="bold">Day 1</text>
+    <text x="25" y="72" fill="#233950" font-size="16">Submit and inspect</text>
+    <path d="M193 51h29l-6-6m6 6-6 6" fill="none" stroke="#517396" stroke-width="2"/>
+    <text x="250" y="44" fill="#0053a3" font-size="22" font-weight="bold">Week 1</text>
+    <text x="250" y="72" fill="#233950" font-size="16">Check crawl status</text>
+    <path d="M418 51h29l-6-6m6 6-6 6" fill="none" stroke="#517396" stroke-width="2"/>
+    <text x="475" y="44" fill="#0053a3" font-size="22" font-weight="bold">Week 4</text>
+    <text x="475" y="72" fill="#233950" font-size="16">Review page and links</text>
+    <path d="M643 51h29l-6-6m6 6-6 6" fill="none" stroke="#517396" stroke-width="2"/>
+    <text x="700" y="44" fill="#0053a3" font-size="22" font-weight="bold">Week 8</text>
+    <text x="700" y="72" fill="#233950" font-size="16">Review impressions</text>
+  </g>
+</svg>

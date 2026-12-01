@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 920 110" role="img" aria-label="Portfolio and GitHub, Hopboard website, Search Console">
+  <rect width="920" height="110" rx="8" fill="#eef3fa"/>
+  <g font-family="Arial, sans-serif">
+    <text x="25" y="44" fill="#0053a3" font-size="22" font-weight="bold">Portfolio and GitHub</text>
+    <text x="25" y="72" fill="#233950" font-size="16">Both link to the website</text>
+    <path d="M268 51h29l-6-6m6 6-6 6" fill="none" stroke="#517396" stroke-width="2"/>
+    <text x="325" y="44" fill="#0053a3" font-size="22" font-weight="bold">Hopboard website</text>
+    <text x="325" y="72" fill="#233950" font-size="16">HTML, downloads, media</text>
+    <path d="M568 51h29l-6-6m6 6-6 6" fill="none" stroke="#517396" stroke-width="2"/>
+    <text x="625" y="44" fill="#0053a3" font-size="22" font-weight="bold">Search Console</text>
+    <text x="625" y="72" fill="#233950" font-size="16">Submit the sitemap URL</text>
+  </g>
+</svg>

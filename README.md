@@ -87,6 +87,8 @@ Details are in [STATUS.md](STATUS.md).
 
 The [user guide](docs/USER_GUIDE.md) covers pairing, every feature, the Android steps, firewall settings and signed updates.
 
+For publishing and search visibility, see the [Google indexing guide](docs/tutorial/google-indexing-and-seo-guide.md) or [download the PDF](docs/tutorial/Hopboard-Google-Indexing-Guide.pdf).
+
 **Build from source:** install Flutter 3.47.6, then run:
 
 ```powershell

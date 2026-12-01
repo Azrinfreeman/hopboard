@@ -1,0 +1,185 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Get Hopboard found on Google</title>
+<style>
+  @page { size: A4; margin: 15mm 17mm; }
+  * { box-sizing: border-box; }
+  body { margin: 0 auto; max-width: 176mm; font: 10.5pt/1.4 system-ui, sans-serif; color: #162438; }
+  section { padding-top: 0.8em; border-top: 2px solid #0066cc; }
+  @media print { section + section { break-before: page; } }
+  @media screen { body { padding: 2rem 1rem; } section + section { margin-top: 2rem; } }
+  h1, h2, h3 { line-height: 1.13; break-after: avoid; }
+  h1 { font-size: 29pt; margin: 0.15em 0 0.35em; letter-spacing: -0.035em; }
+  h2 { font-size: 19pt; margin: 0.2em 0 0.55em; letter-spacing: -0.02em; }
+  h3 { font-size: 13pt; margin: 1.25em 0 0.45em; }
+  p, ol, ul { margin: 0 0 0.75em; }
+  li + li { margin-top: 0.4em; }
+  ol, ul { padding-left: 1.55em; }
+  a { color: #0053a3; text-underline-offset: 0.15em; }
+  code { overflow-wrap: anywhere; background: #edf3f9; font-size: 0.88em; }
+  img { display: block; width: 100%; height: auto; }
+  img[src$="landing-page-preview.png"] { width: 90%; }
+  table { border-collapse: collapse; width: 100%; font-size: 9.5pt; }
+  th, td { text-align: left; vertical-align: top; padding: 0.45em 0.65em; border-bottom: 1px solid #b9cae0; }
+  th { background: #eaf2fb; }
+  td:first-child { width: 26%; }
+  tr, img { break-inside: avoid; }
+  thead { display: table-header-group; }
+</style>
+</head>
+<body>
+<section>
+<h1>Get Hopboard found on Google</h1>
+<p><strong>Start with Search Console after the website is live.</strong> Add or select the portfolio property, submit the sitemap, and request indexing for the Hopboard page. You can do this with your Google account and a browser.</p>
+<p><a href="https://azrinfreeman.github.io/hopboard/">Open the Hopboard website</a> · <a href="https://search.google.com/search-console/">Open Search Console</a></p>
+<h2>1. What changed and why</h2>
+<p>Your public GitHub repository gives people a place to read the code and download releases. The new website gives them a short explanation of what Hopboard does, how to use it, and which version to download. Google can discover the website through links and sitemaps. We do not have a prior Search Console report for the GitHub repository, so we cannot tell why it was absent from your search results.</p>
+<p><img alt="How Google discovers, crawls, and may index Hopboard" src="../diagrams/how-google-finds-projects.svg" /></p>
+<p><strong>Crawling</strong> is when Google visits a URL and reads it. <strong>Indexing</strong> is when Google decides to store the page in its search index. <strong>Ranking</strong> is how Google orders matching results for a particular search. A public page can be crawled without being indexed, and an indexed page can rank below other results.</p>
+<p><strong>AI Overview</strong> is an optional generated answer in some Google searches. Use URL Inspection to check indexing. An AI Overview about Hopboard can be incomplete even if the website is indexed. <a href="https://developers.google.com/search/help/crawling-index-faq">Google's crawling and indexing FAQ</a></p>
+<p><img alt="Live Hopboard page with the name, product description and release links marked" src="../diagrams/landing-page-preview.png" /></p>
+<p><em>On the published page, 1 identifies the project, 2 explains what it does, and 3 takes visitors to the downloads. All three are in the HTML that GitHub Pages serves.</em></p>
+</section>
+<section>
+<h2>2. How the two repositories publish it</h2>
+<p><img alt="The portfolio and GitHub repository link to the landing page, and Search Console takes the sitemap URL" src="../diagrams/seo-ecosystem-map.svg" /></p>
+<ol>
+<li>In the Hopboard repository, I added <code>site/index.html</code> and <code>site/styles.css</code>. The text and links live in the HTML. The CSS controls the layout, colors and light or dark appearance. The page reuses the illustrated artwork and trailer already in <code>docs/media/</code>.</li>
+<li>I added a descriptive page title and summary, a <strong>canonical URL</strong> (the address we want Google to choose), and Open Graph metadata (the text and image a shared link can display). <strong>JSON-LD</strong> is structured data embedded in the HTML. The software entry describes Hopboard and its download without inventing ratings.</li>
+<li>I added <code>site/sitemap.xml</code> with the Hopboard URL. A <strong>sitemap</strong> is a list of URLs for search engines to discover. In GitHub, I selected <strong>Settings → Pages → Source → GitHub Actions</strong> through the repository API. The workflow in <code>.github/workflows/pages.yml</code> packages the site and selected media and publishes them on <strong>GitHub Pages</strong>, GitHub's static website hosting service.</li>
+<li>I updated the opening of Hopboard's <code>README.md</code> and the repository's <strong>About</strong> settings to describe the app and link to the site. I added discovery topics and kept the existing portfolio topics.</li>
+<li>In the portfolio repository, I added a canonical URL and a fallback Hopboard link in <code>index.html</code>. The usual interactive portfolio picks up the link from the Hopboard entry in <code>src/data/overrides.ts</code>.</li>
+<li>I added <code>public/sitemap.xml</code> and <code>public/robots.txt</code> to the portfolio. <strong>robots.txt</strong> tells crawlers where they may go and advertises both sitemaps. Its effective location is the shared hostname root, so the portfolio publishes it at <code>/robots.txt</code>. Both repositories were pushed to <code>main</code>. The portfolio used a separate checkout to leave the review branch alone.</li>
+</ol>
+<p><a href="https://docs.github.com/en/pages/getting-started-with-github-pages/configuring-a-publishing-source-for-your-github-pages-site">GitHub Pages publishing sources</a> · <a href="https://developers.google.com/search/docs/crawling-indexing/sitemaps/build-sitemap">Google's sitemap guide</a></p>
+</section>
+<section>
+<h2>3. Verify ownership and ask Google to crawl</h2>
+<ol>
+<li>Open <a href="https://search.google.com/search-console/">Google Search Console</a> and sign in. Open the property picker in the upper-left. Select <code>https://azrinfreeman.github.io/</code> if it already appears and you have access. That URL-prefix property covers the portfolio and the Hopboard folder.</li>
+<li>If it is missing, choose <strong>Add property → URL prefix</strong>, enter <code>https://azrinfreeman.github.io/</code>, and click <strong>Continue</strong>. Use <strong>HTML file</strong> verification. Download the file Google gives your account. If the filename and contents match the verification file already in the portfolio's <code>public/</code> folder, use the existing file. Otherwise add your downloaded file to that folder with its original filename and commit and push it to the portfolio's <code>main</code> branch.</li>
+<li>Wait for the portfolio workflow under <strong>Actions</strong> to finish. Click the verification file URL shown by Google and check that it opens on the site. Return to Search Console and click <strong>Verify</strong>. Keep the file deployed.</li>
+<li>In the left menu choose <strong>Sitemaps</strong>. Under <strong>Add a new sitemap</strong>, enter <code>sitemap.xml</code> and click <strong>Submit</strong>. Do the same with <code>hopboard/sitemap.xml</code>. If the field shows no URL prefix, paste the full sitemap address. Under <strong>Submitted sitemaps</strong>, look for <strong>Success</strong> after Google fetches each file. Either sitemap lists the landing page, so one successful submission already covers it.</li>
+<li>Paste <code>https://azrinfreeman.github.io/hopboard/</code> in the <strong>Inspect any URL</strong> bar at the top and press Enter. Click <strong>Test live URL</strong>. If the live test shows that the page is available to Google, click <strong>Request indexing</strong>. An owner or full user can request indexing.</li>
+<li>Open the same inspection again later to see Google's stored status. The live test checks the page now. The stored report reflects Google's previous crawl or indexing decision. A request queues the page for consideration.</li>
+</ol>
+<p><strong>If verification fails</strong>, make sure you selected the root URL-prefix property and that the exact verification URL loads without signing in. <strong>If a sitemap cannot be fetched</strong>, open it in a private browser window and check that it shows XML. Use the published addresses <a href="https://azrinfreeman.github.io/sitemap.xml">portfolio sitemap</a> and <a href="https://azrinfreeman.github.io/hopboard/sitemap.xml">Hopboard sitemap</a>.</p>
+<p><a href="https://support.google.com/webmasters/answer/9008080">Google ownership verification</a> · <a href="https://support.google.com/webmasters/answer/12482179">URL Inspection</a> · <a href="https://developers.google.com/search/docs/crawling-indexing/ask-google-to-recrawl">Request a crawl</a></p>
+</section>
+<section>
+<h2>4. Track and troubleshoot</h2>
+<p><img alt="Day 1, week 1, week 4 and week 8 are review points for tracking indexing" src="../diagrams/indexing-timeline.svg" /></p>
+<p>The dates above are reminders you can put on your calendar. Google sets its own schedule and may take days or weeks to crawl and decide whether to index.</p>
+<table>
+<thead>
+<tr>
+<th>Search Console status</th>
+<th>What to do</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>URL is on Google</td>
+<td>The page is indexed. Open <strong>Performance</strong> to see impressions as data becomes available.</td>
+</tr>
+<tr>
+<td>Discovered, currently not indexed</td>
+<td>Google knows the address. Check the sitemap and live URL, then allow time for crawling.</td>
+</tr>
+<tr>
+<td>Crawled, currently not indexed</td>
+<td>Check the live page, canonical choice, and whether the content answers what visitors need. Improve anything missing and request a crawl after a meaningful change.</td>
+</tr>
+<tr>
+<td>Duplicate or alternate page</td>
+<td>Review <strong>Google-selected canonical</strong> in URL Inspection. Keep your links and sitemaps pointing to the same HTTPS address with its trailing slash.</td>
+</tr>
+<tr>
+<td>Blocked, excluded by noindex, or 404</td>
+<td>Check the exact URL and the live test. Confirm the Pages workflow succeeded and that the host's robots rules and the HTML allow indexing.</td>
+</tr>
+</tbody>
+</table>
+<p>Try searching in a private window for <code>"hopboard" "clipboard"</code>, <code>site:azrinfreeman.github.io/hopboard/</code>, and <code>"hopboard" "Azrinfreeman"</code>. A <code>site:</code> query can omit pages, so use Search Console as your primary status check. Once the page gets impressions, open <strong>Performance</strong>, apply a <strong>Page</strong> filter for the landing URL, and review <strong>Queries</strong> to see what people typed.</p>
+<p><strong>Bing.</strong> After the Google property is verified, open <a href="https://www.bing.com/webmasters/">Bing Webmaster Tools</a>, choose <strong>Add a site → Import from Google Search Console</strong>, approve access, select your verified property, and click <strong>Import</strong>. Check its <strong>Sitemaps</strong> report after import. <a href="https://www2.bing.com/webmasters/help/add-and-verify-site-12184f8b">Bing's site verification instructions</a></p>
+</section>
+<section>
+<h2>5. Help people discover Hopboard</h2>
+<p>A <strong>backlink</strong> is a link from another page to yours. Share the project where the audience has a reason to try it. Use the landing page for visitors and the repository link when people need the source or want to report a bug.</p>
+<p><strong>Reusable copy.</strong> Title: “Hopboard — Local Wi-Fi Clipboard for Windows and Android.” Description: “Copy text, images, and files between Windows PCs on the same Wi-Fi, or share text with Android. Hopboard is open source and works without a cloud account.” Suggested tags: clipboard, Windows, Android, local network, open source.</p>
+<h3>GitHub profile and share image</h3>
+<ol>
+<li>Open your <a href="https://github.com/Azrinfreeman">GitHub profile</a>. Choose <strong>Customize your pins</strong>, select <strong>hopboard</strong>, and save.</li>
+<li>In the Hopboard repository, open <strong>Settings → General → Social preview → Edit → Upload an image</strong>. Choose <code>docs/diagrams/hopboard-social-preview.jpg</code> (1280 × 640). Copy the repo URL into a draft post to check the preview. <a href="https://docs.github.com/en/repositories/managing-your-repositorys-settings-and-features/customizing-your-repository/customizing-your-repositorys-social-media-preview">GitHub social preview instructions</a></li>
+</ol>
+<h3>Publishing options</h3>
+<table>
+<thead>
+<tr>
+<th>Where</th>
+<th>How to start</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><a href="https://studio.youtube.com/">YouTube Studio</a></td>
+<td>Choose <strong>Create → Upload videos</strong>. Select <code>docs/media/Hopboard-Trailer.mp4</code>, paste the title and description, add the landing URL on its own line, complete the audience prompts, and choose visibility. Open the published description to test the link.</td>
+</tr>
+<tr>
+<td><a href="https://alternativeto.net/">AlternativeTo</a></td>
+<td>Sign in, search for an existing Hopboard listing, and use <strong>Add new application</strong> if needed. Enter the site, Windows and Android, license, and a description. Clearly mark Android as a preview. Submit for review.</td>
+</tr>
+<tr>
+<td><a href="https://itch.io/dashboard">itch.io</a></td>
+<td>Create a project, set its type to a downloadable tool, describe it, mark Windows and Android, and use the official release as the download source or upload the matching binaries. Preview the draft before making it public.</td>
+</tr>
+<tr>
+<td><a href="https://learn.microsoft.com/en-us/windows/package-manager/package/manifest">WinGet</a></td>
+<td>Use <code>wingetcreate new</code> with the exact Windows release asset URL. Fill in publisher, package ID, version and installer details. Validate the manifest with <code>winget validate</code> and test a local install before submitting to <code>microsoft/winget-pkgs</code>.</td>
+</tr>
+<tr>
+<td><a href="https://codeberg.org/IzzyOnDroid/repodata">IzzyOnDroid</a></td>
+<td>Review its inclusion criteria, search for an existing request, and follow its submission template. Include the source, signed APK link, supported architecture, and version.</td>
+</tr>
+<tr>
+<td><a href="https://dev.to/new">DEV</a></td>
+<td>Write a short build story, add a clipboard example and the link, then preview and publish.</td>
+</tr>
+<tr>
+<td><a href="https://news.ycombinator.com/showhn.html">Show HN</a></td>
+<td>Read the Show HN rules. If it fits, submit “Show HN: Hopboard, a local Wi-Fi clipboard” with a usable download and a comment explaining the Windows and Android workflows.</td>
+</tr>
+<tr>
+<td><a href="https://www.reddit.com/">Reddit</a></td>
+<td>Find a relevant community, check its self-promotion rules, then post a short demo with your affiliation and the link if allowed.</td>
+</tr>
+<tr>
+<td><a href="https://www.linkedin.com/">LinkedIn</a></td>
+<td>Start a post, describe the workflow that motivated the app, include the trailer or an image, add the URL, and check the preview before publishing.</td>
+</tr>
+</tbody>
+</table>
+</section>
+<section>
+<h2>6. Maintain the site after a release</h2>
+<ol>
+<li>In Hopboard, publish the new release and confirm its Windows and Android asset filenames under <strong>Releases</strong>. Open <code>site/index.html</code>. Change both download links, the visible version, the release-notes link, and the JSON-LD version and download URL together.</li>
+<li>Update the README's version label. If platform support changes, update the website, README, and repository About description to agree. Keep the APK preview label while it applies.</li>
+<li>Commit and push to <code>main</code>. In GitHub <strong>Actions</strong>, open <strong>Deploy Hopboard to GitHub Pages</strong> and check that both jobs passed. Open the website in a private window and test the links. If you change only the README, the site workflow does not rerun.</li>
+<li>If you move to a custom domain, follow GitHub's DNS and HTTPS setup first. Verify the new Search Console property, update the canonical, Open Graph, JSON-LD, sitemap and links in both repositories, and submit the new sitemap. Keep the old URL redirecting to the equivalent page and check that it works. <a href="https://docs.github.com/en/pages/configuring-a-custom-domain-for-your-github-pages-site/about-custom-domains-and-github-pages">GitHub Pages custom domains</a></li>
+</ol>
+<h3>Reuse this 15-minute checklist</h3>
+<p>Once the site exists, use this checklist for any project you publish.</p>
+<ul>
+<li>[ ] Open the public page in a private window. Check the project name, platforms, download links and setup.</li>
+<li>[ ] Check the preferred page URL, the host's robots.txt, and the sitemap.</li>
+<li>[ ] Link the site from the repository About section, README and your portfolio.</li>
+<li>[ ] Verify the site in Search Console. Submit the sitemap and run URL Inspection.</li>
+<li>[ ] Record the status and pick a date to check again. Test the page once more after the next release.</li>
+</ul>
+</section>
+</body>
+</html>
