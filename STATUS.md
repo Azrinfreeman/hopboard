@@ -8,7 +8,7 @@ Current source: **0.3.1+16**. Published: Windows installer and release-signed An
 - Windows images, mixed text and image copies, files, folders and ZIP packaging, with per-kind consent and a cleaned-up receive cache.
 - Windows seamless clipboard: newest copy wins in both directions, virtual files that stream while Explorer pastes, and HTML/RTF formatted text.
 - Android explicit send (Share, Send to PC, Paste & Send). A background callback diagnostic exists for automatic sending.
-- Security hardening and signed in-app updates for Windows (see the README).
+- Security hardening and signed in-app updates for Windows (see the [user guide](docs/USER_GUIDE.md#security-hardening-in-031)).
 - Android release signing with an owner-held key.
 - 60-second trailer (`video/hopboard-trailer`, published at `docs/media/Hopboard-Trailer.mp4`).
 
