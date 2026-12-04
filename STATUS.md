@@ -18,7 +18,7 @@ The 184-test Flutter suite passed during development, including the 1 GiB relay 
 
 - Windows 0.3.1 installer and Android 0.3.1 release APK verified on physical hardware.
 - Windows 0.3.2 candidate built and installed over 0.3.1. The upgrade preserved the install directory and encrypted identity and pairing files. A launch with the tray flag stayed hidden, and a normal launch reopened the same instance.
-- The local 0.3.1 installer passed verification against its signed manifest and the updater's pinned public key. The 0.3.2 installer is signed with a new update-signing key (the original key was lost) and its manifest verified against the newly pinned public key. 0.3.1 installs cannot update in-app to 0.3.2 and must install it manually; see the [release notes](docs/releases/v0.3.2.md).
+- The local 0.3.1 installer passed verification against its signed manifest and the updater's pinned public key. The 0.3.2 installer is signed with a new update-signing key, rotated in this release, and its manifest verified against the newly pinned public key. 0.3.1 installs cannot update in-app to 0.3.2 and must install it manually; see the [release notes](docs/releases/v0.3.2.md).
 - Local 0.3.2 acceptance checks verified a saved host listener after a simulated adapter delay and tested the native clipboard privacy check with seven Win32 clipboard samples in an isolated window station.
 
 ## Remaining & unverified
