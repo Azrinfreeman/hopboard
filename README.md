@@ -8,7 +8,7 @@ Copy something on one PC and your other PCs on the same Wi-Fi get it, ready to p
 
 `Flutter` `Dart` `TLS` `SRP-6a` `mDNS` `C++` `Kotlin` `Windows` `Android`
 
-[**⬇️ Download for Windows (v0.3.2) and Android (v0.3.1 preview)**](https://github.com/Azrinfreeman/hopboard/releases/latest) · Windows 10 or 11 x64, Android ARM64 (preview)
+[**⬇️ Download for Windows (v0.3.2)**](https://github.com/Azrinfreeman/hopboard/releases/tag/v0.3.2) · Windows 10 or 11 x64 · [**Android preview (v0.3.1)**](https://github.com/Azrinfreeman/hopboard/releases/tag/v0.3.1) · ARM64
 
 [![Watch the 60-second Hopboard trailer](docs/media/poster-hero.jpg)](docs/media/Hopboard-Trailer.mp4)
 
@@ -83,7 +83,7 @@ Details are in [STATUS.md](STATUS.md).
 
 ## Get started
 
-**Use it:** download the installer from [Releases](https://github.com/Azrinfreeman/hopboard/releases/latest) and run it on each PC. Check it against the attached `.sha256` file. Connect the devices to the same Wi-Fi, choose **Start session** on one PC, then **Add device** and enter the six-digit code on the other. Turn on **Automatic clipboard sharing** on both, then copy and paste as usual. The Android APK is on the same release and is a preview.
+**Use it:** download the installer from [Releases](https://github.com/Azrinfreeman/hopboard/releases/latest) and run it on each PC. Check it against the attached `.sha256` file. Connect the devices to the same Wi-Fi, choose **Start session** on one PC, then **Add device** and enter the six-digit code on the other. Turn on **Automatic clipboard sharing** on both, then copy and paste as usual. The Android APK is a preview and is on the [v0.3.1 release](https://github.com/Azrinfreeman/hopboard/releases/tag/v0.3.1).
 
 The [user guide](docs/USER_GUIDE.md) covers pairing, every feature, the Android steps, firewall settings and signed updates.
 
