@@ -23,7 +23,8 @@ Use the existing system typography, palette, compact settings rows and page spac
 - [x] Connect from the second device to the upgraded host's Tailscale IPv6 address on port 47321 and verify a distinct test message reaches the Windows clipboard.
 - [ ] Test actual Windows sign-in and host restoration when its physical adapter comes online late.
 - [x] Verify source-marked private copies in the installed app's history panel. With sharing off, an ordinary copy appeared and a copy marked `ExcludeClipboardContentFromMonitorProcessing` was skipped.
-- [ ] Sign the candidate with the existing updater key and verify the full in-app upgrade with the exact installer bytes.
+- [x] Sign the 0.3.2 installer and verify its manifest. The original updater key was lost, so 0.3.2 pins a new key and 0.3.1 installs must upgrade manually once.
+- [ ] Verify the full in-app upgrade from an installed 0.3.2 to the next release with the exact installer bytes.
 - [ ] Complete Authenticode onboarding before publishing signed Windows packages. Prepare WinGet, Scoop and Android distribution metadata against published assets and their verified checksums.
 
 ## Later updates

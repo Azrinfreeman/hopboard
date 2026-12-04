@@ -33,6 +33,6 @@ The 184-test Flutter suite passed during development, including the 1 GiB relay 
 The [foundations and clipboard history roadmap](docs/foundations-roadmap.md) tracks the competitive update. The current source includes startup controls, timed pause, per-device sharing, opt-in VPN addresses, and Windows clipboard history. Windows sign-in, physical adapter recovery, the installed history panel and the signed updater still need device acceptance.
 
 1. **Android file and image sharing:** pickers, system share target, and receiving to app cache.
-2. **In-app update cycle:** verify end-to-end signed update workflow when the next version (0.3.2) is published.
+2. **In-app update cycle:** verify the end-to-end signed update from an installed 0.3.2 when 0.3.3 is published. 0.3.1 can't update in-app because 0.3.2 uses a new signing key.
 3. **Windows Authenticode code signing:** complete SignPath application to remove SmartScreen warnings.
 4. **iOS / iPhone support:** Mac build pipeline, iPhone testing, and iOS share extension.

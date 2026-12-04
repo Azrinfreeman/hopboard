@@ -103,7 +103,7 @@ flutter test
 ## Roadmap
 
 - [ ] File and image sharing on Android
-- [ ] Verify a full in-app update from 0.3.1 to the next release
+- [ ] Verify a full in-app update from 0.3.2 to the next release (0.3.1 can't update in-app after the key change)
 - [ ] Windows code signing through SignPath Foundation
 - [ ] iPhone build and testing
 - [ ] Long-session and multi-device stress testing
