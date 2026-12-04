@@ -11,6 +11,7 @@ import '../core/content.dart';
 import '../core/host.dart';
 import '../core/identity.dart';
 import '../core/protocol.dart';
+import '../features/history/history_dialog.dart';
 import 'controller.dart';
 
 /// Shown above received files that Windows would run or resolve when opened.
@@ -310,6 +311,7 @@ ThemeData appTheme({
         height: 1.3,
         fontWeight: FontWeight.w600,
         color: p.text,
+        fontFamily: base.textTheme.titleLarge?.fontFamily,
       ),
       contentTextStyle: TextStyle(fontSize: 15, height: 1.5, color: p.text),
     ),
@@ -829,6 +831,16 @@ class _ClipboardHomeState extends State<ClipboardHome>
 
   Widget _topbar(bool wide) {
     final p = _Palette.of(context);
+    final pauseUntil = app.pauseUntil;
+    var status = app.status;
+    if (app.paused) {
+      status = 'Sharing paused';
+      if (pauseUntil != null) {
+        final until = MaterialLocalizations.of(context)
+            .formatTimeOfDay(TimeOfDay.fromDateTime(pauseUntil));
+        status = 'Sharing paused until $until';
+      }
+    }
     return Container(
       padding: EdgeInsets.symmetric(horizontal: wide ? 32 : 16, vertical: 8),
       decoration: BoxDecoration(
@@ -839,7 +851,7 @@ class _ClipboardHomeState extends State<ClipboardHome>
         children: [
           Expanded(
             child: Text(
-              app.status,
+              status,
               maxLines: 2,
               overflow: TextOverflow.ellipsis,
               style: TextStyle(
@@ -874,6 +886,15 @@ class _ClipboardHomeState extends State<ClipboardHome>
                 if (action == 'leave') {
                   _run(app.leave);
                 }
+                final minutes = int.tryParse(action);
+                if (minutes != null) {
+                  _run(
+                    () => app.setPaused(
+                      true,
+                      duration: Duration(minutes: minutes),
+                    ),
+                  );
+                }
               },
               itemBuilder: (context) => [
                 if (app.hosting)
@@ -881,6 +902,18 @@ class _ClipboardHomeState extends State<ClipboardHome>
                     value: 'invite',
                     child: Text('Add device'),
                   ),
+                const PopupMenuItem(
+                  value: '5',
+                  child: Text('Pause for 5 minutes'),
+                ),
+                const PopupMenuItem(
+                  value: '15',
+                  child: Text('Pause for 15 minutes'),
+                ),
+                const PopupMenuItem(
+                  value: '60',
+                  child: Text('Pause for 1 hour'),
+                ),
                 PopupMenuItem(
                   value: 'leave',
                   child: Text(app.hosting ? 'Stop session' : 'Leave session'),
@@ -1168,7 +1201,9 @@ class _ClipboardHomeState extends State<ClipboardHome>
         Text('Join a session', style: Theme.of(context).textTheme.titleMedium),
         const SizedBox(height: 8),
         Text(
-          'Connect both devices to the same Wi-Fi.',
+          app.allowVpn
+              ? 'Use the same network or enter the host’s VPN address.'
+              : 'Connect both devices to the same Wi-Fi.',
           style: TextStyle(color: _Palette.of(context).secondary, fontSize: 13),
         ),
         const SizedBox(height: 16),
@@ -1733,7 +1768,7 @@ class _ClipboardHomeState extends State<ClipboardHome>
                 children: [
                   OutlinedButton.icon(
                     onPressed:
-                        !app.sharing || app.sending || _draft.text.isEmpty
+                        !app.canSend || app.sending || _draft.text.isEmpty
                         ? null
                         : () => _run(() => app.sendText(_draft.text)),
                     icon: Icon(
@@ -1748,13 +1783,13 @@ class _ClipboardHomeState extends State<ClipboardHome>
                   ),
                   if (app.clipboard.supportsFiles) ...[
                     OutlinedButton(
-                      onPressed: !app.sharing || app.sending
+                      onPressed: !app.canSend || app.sending
                           ? null
                           : () => _run(() => app.pickFiles()),
                       child: const Text('Send files\u2026'),
                     ),
                     OutlinedButton(
-                      onPressed: !app.sharing || app.sending
+                      onPressed: !app.canSend || app.sending
                           ? null
                           : () => _run(() => app.pickFiles(folder: true)),
                       child: const Text('Send folder\u2026'),
@@ -1763,7 +1798,7 @@ class _ClipboardHomeState extends State<ClipboardHome>
                   if (app.clipboard.supportsFiles)
                     OutlinedButton(
                       onPressed:
-                          !app.sharing || app.sending || app.packagingFiles
+                          !app.canSend || app.sending || app.packagingFiles
                           ? null
                           : () => _run(app.sendAsZip),
                       child: Text(
@@ -1772,7 +1807,7 @@ class _ClipboardHomeState extends State<ClipboardHome>
                             : 'Send folder as ZIP...',
                       ),
                     ),
-                  if (Platform.isIOS && app.sharing) ...[
+                  if (Platform.isIOS && app.canSend) ...[
                     Text(
                       'Paste & send immediately',
                       style: TextStyle(
@@ -1788,7 +1823,7 @@ class _ClipboardHomeState extends State<ClipboardHome>
                     ),
                   ] else
                     FilledButton.icon(
-                      onPressed: !app.sharing || app.sending
+                      onPressed: !app.canSend || app.sending
                           ? null
                           : () => _run(app.pasteAndSend),
                       icon: const Icon(
@@ -1803,6 +1838,30 @@ class _ClipboardHomeState extends State<ClipboardHome>
           ),
         ),
       ),
+      if (app.canKeepHistory) ...[
+        const SizedBox(height: 24),
+        _group(
+          Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              SwitchListTile.adaptive(
+                contentPadding: EdgeInsets.zero,
+                title: const Text('Clipboard history'),
+                subtitle: const Text(
+                  'Keep up to 25 local text copies in memory for 5 minutes.',
+                ),
+                value: app.historyEnabled,
+                onChanged: (value) => _run(() => app.setHistoryEnabled(value)),
+              ),
+              if (app.historyEnabled)
+                OutlinedButton(
+                  onPressed: _showHistory,
+                  child: const Text('View history'),
+                ),
+            ],
+          ),
+        ),
+      ],
       if (app.hosting && app.mobile)
         Padding(
           padding: const EdgeInsets.only(top: 20),
@@ -1828,6 +1887,11 @@ class _ClipboardHomeState extends State<ClipboardHome>
     ],
   );
 
+  Future<void> _showHistory() => _showTask<void>(
+    context: context,
+    builder: (_) => HistoryDialog(controller: app),
+  );
+
   Widget _devices() => Column(
     crossAxisAlignment: CrossAxisAlignment.start,
     children: [
@@ -1846,6 +1910,44 @@ class _ClipboardHomeState extends State<ClipboardHome>
             onPressed: app.hosting || app.selectedHost != null ? null : _rename,
             icon: const Icon(Icons.edit_outlined, size: 19),
           ),
+        ),
+      ),
+      const SizedBox(height: 20),
+      _group(
+        Column(
+          children: [
+            if (app.supportsWindowsStartup) ...[
+              SwitchListTile.adaptive(
+                contentPadding: EdgeInsets.zero,
+                title: const Text('Launch in the tray with Windows'),
+                value: app.launchAtLogin,
+                onChanged: (value) => _run(() => app.setLaunchAtLogin(value)),
+              ),
+              SwitchListTile.adaptive(
+                contentPadding: EdgeInsets.zero,
+                title: const Text('Resume hosting when Hopboard opens'),
+                subtitle: const Text(
+                  'Uses the last adapter if you quit while hosting.',
+                ),
+                value: app.resumeHosting,
+                onChanged: (value) => _run(() => app.setResumeHosting(value)),
+              ),
+              const Divider(),
+            ],
+            SwitchListTile.adaptive(
+              contentPadding: EdgeInsets.zero,
+              title: const Text('Allow VPN addresses'),
+              subtitle: Text(
+                app.hosting || app.selectedHost != null
+                    ? 'Leave the session to change this setting.'
+                    : 'Enables shared IPv4 and private IPv6 ranges. Enter the host address to connect.',
+              ),
+              value: app.allowVpn,
+              onChanged: app.hosting || app.selectedHost != null || app.busy
+                  ? null
+                  : (value) => _run(() => app.setAllowVpn(value)),
+            ),
+          ],
         ),
       ),
       const SizedBox(height: 20),
@@ -1940,7 +2042,7 @@ class _ClipboardHomeState extends State<ClipboardHome>
                   ),
                 ),
                 subtitle: Text(
-                  '${saved.address}:${saved.port}',
+                  _endpoint(saved.address, saved.port),
                   style: TextStyle(
                     color: _Palette.of(context).secondary,
                     fontSize: 13,
@@ -2005,28 +2107,61 @@ class _ClipboardHomeState extends State<ClipboardHome>
     trailing: device['host'] == true
         ? _pill('Host', _Palette.of(context).action, Icons.wifi_tethering)
         : app.hosting && manage
-        ? IconButton(
-            tooltip: 'Revoke access',
-            icon: Icon(
-              Icons.link_off_rounded,
-              size: 20,
-              color: _Palette.of(context).secondary,
-            ),
-            onPressed: () async {
-              final host = app.host;
-              if (host == null) return;
-              final confirmed = await _confirmChange(
-                'Revoke access?',
-                '${device['name']} will need to pair again to join this host.',
-                'Revoke access',
-              );
-              if (confirmed && mounted && app.host == host) {
-                await _run(() => host.revoke(device['id'] as String));
-              }
-            },
+        ? Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              PopupMenuButton<SyncPolicy>(
+                tooltip: 'Sharing mode',
+                icon: const Icon(Icons.swap_horiz),
+                initialValue: SyncPolicy.parse(device['syncPolicy']),
+                onSelected: (policy) {
+                  final host = app.host;
+                  if (host != null) {
+                    _run(
+                      () => host.setSyncPolicy(device['id'] as String, policy),
+                    );
+                  }
+                },
+                itemBuilder: (context) => [
+                  for (final policy in SyncPolicy.values)
+                    CheckedPopupMenuItem(
+                      value: policy,
+                      checked: policy.name == device['syncPolicy'],
+                      child: Text(_policyLabel(policy)),
+                    ),
+                ],
+              ),
+              IconButton(
+                tooltip: 'Revoke access',
+                icon: Icon(
+                  Icons.link_off_rounded,
+                  size: 20,
+                  color: _Palette.of(context).secondary,
+                ),
+                onPressed: () async {
+                  final host = app.host;
+                  if (host == null) return;
+                  final confirmed = await _confirmChange(
+                    'Revoke access?',
+                    '${device['name']} will need to pair again to join this host.',
+                    'Revoke access',
+                  );
+                  if (confirmed && mounted && app.host == host) {
+                    await _run(() => host.revoke(device['id'] as String));
+                  }
+                },
+              ),
+            ],
           )
         : null,
   );
+
+  String _policyLabel(SyncPolicy policy) => switch (policy) {
+    SyncPolicy.bidirectional => 'Send and receive',
+    SyncPolicy.sendOnly => 'Send only',
+    SyncPolicy.receiveOnly => 'Receive only',
+    SyncPolicy.manual => 'Manual send and copy',
+  };
 
   String _receiptLabel(String? status, int? progress) => switch (status) {
     'applied' => 'Ready to paste',
@@ -2384,7 +2519,7 @@ class _ClipboardHomeState extends State<ClipboardHome>
   Future<void> _editAddress(SavedHost saved) async {
     final address = TextEditingController(text: saved.address);
     final port = TextEditingController(text: saved.port.toString());
-    final changed = await _showTask<bool>(
+    final changed = await _showTask<String>(
       context: context,
       builder: (context) => AlertDialog(
         scrollable: true,
@@ -2395,7 +2530,7 @@ class _ClipboardHomeState extends State<ClipboardHome>
             mainAxisSize: MainAxisSize.min,
             children: [
               Text(
-                'The saved host identity stays pinned. A different device cannot use this pairing.',
+                'A fixed address is used on every reconnect. Hopboard still verifies the saved host identity.',
                 style: TextStyle(
                   color: _Palette.of(context).secondary,
                   fontSize: 13,
@@ -2418,32 +2553,36 @@ class _ClipboardHomeState extends State<ClipboardHome>
           ),
         ),
         actions: [
+          if (saved.staticRoute)
+            TextButton(
+              onPressed: () => Navigator.pop(context, 'discover'),
+              child: const Text('Use discovery'),
+            ),
           TextButton(
             onPressed: () => Navigator.pop(context),
             child: const Text('Cancel'),
           ),
           FilledButton(
-            onPressed: () => Navigator.pop(context, true),
+            onPressed: () => Navigator.pop(context, 'save'),
             child: const Text('Save'),
           ),
         ],
       ),
     );
-    if (changed == true) {
+    if (changed == 'discover') {
+      await _run(() => app.setSavedRoute(saved));
+    }
+    if (changed == 'save') {
       await _run(() async {
         final parsed = int.tryParse(port.text);
-        if (!isLocalAddress(address.text.trim()) ||
-            parsed == null ||
-            parsed < 1 ||
-            parsed > 65535) {
-          throw const FormatException(
-            'Enter a valid local IP address and port.',
-          );
+        if (parsed == null) {
+          throw const FormatException('Enter a valid port.');
         }
-        saved.address = address.text.trim();
-        saved.port = parsed;
-        await app.trust.save();
-        await app.joinSaved(saved);
+        await app.setSavedRoute(
+          saved,
+          address: address.text.trim(),
+          port: parsed,
+        );
       });
     }
     Future<void>.delayed(const Duration(seconds: 1), () {
@@ -2451,6 +2590,13 @@ class _ClipboardHomeState extends State<ClipboardHome>
       port.dispose();
     });
   }
+}
+
+String _endpoint(String address, int port) {
+  if (address.contains(':')) {
+    return '[$address]:$port';
+  }
+  return '$address:$port';
 }
 
 class _CodeJoinResult {
@@ -2634,16 +2780,31 @@ class _CodeJoinDialogState extends State<_CodeJoinDialog> {
     String address;
     int port;
     if (chosen == 'manual') {
-      final parts = _address.text.trim().split(':');
-      address = parts.first;
-      port = parts.length == 2 ? int.tryParse(parts.last) ?? 0 : defaultPort;
-      if (parts.length > 2 ||
-          !isLocalAddress(address) ||
+      final endpoint = _address.text.trim();
+      final ipv6WithPort = RegExp(r'^\[([^\]]+)\](?::(\d+))?$')
+          .firstMatch(endpoint);
+      address = endpoint;
+      port = defaultPort;
+      if (ipv6WithPort != null) {
+        address = ipv6WithPort.group(1)!;
+        final suppliedPort = ipv6WithPort.group(2);
+        if (suppliedPort != null) {
+          port = int.tryParse(suppliedPort) ?? 0;
+        }
+      } else if (':'.allMatches(endpoint).length == 1) {
+        final separator = endpoint.indexOf(':');
+        address = endpoint.substring(0, separator);
+        port = int.tryParse(endpoint.substring(separator + 1)) ?? 0;
+      }
+      if (!isLocalAddress(address, allowVpn: widget.app.allowVpn) ||
           port < 1 ||
           port > 65535) {
-        setState(
-          () => _error = 'Enter the local IPv4 address shown on the host, with its port if shown.',
-        );
+        var error =
+            'Enter the local IPv4 address shown on the host, with its port if shown.';
+        if (widget.app.allowVpn) {
+          error = 'Enter the host’s local address. Use [IPv6]:port to include an IPv6 port.';
+        }
+        setState(() => _error = error);
         return;
       }
     } else {
@@ -2730,7 +2891,7 @@ class _InviteDialogState extends State<_InviteDialog> {
                   style: const TextStyle(fontWeight: FontWeight.w600),
                 ),
                 SelectableText(
-                  '${host!.address}:${host.port}',
+                  _endpoint(host!.address!, host.port),
                   style: TextStyle(
                     fontSize: 13,
                     color: _Palette.of(context).secondary,

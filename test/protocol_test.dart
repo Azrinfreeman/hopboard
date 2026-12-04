@@ -27,6 +27,26 @@ void main() {
       expect(isLocalAddress(address), false);
     }
   });
+
+  test('VPN opt-in allows shared IPv4 and locally assigned IPv6 only', () {
+    for (final address in [
+      '100.64.0.1',
+      '100.127.255.254',
+      'fd7a:115c:a1e0::1',
+    ]) {
+      expect(isLocalAddress(address), false, reason: address);
+      expect(isLocalAddress(address, allowVpn: true), true, reason: address);
+    }
+    for (final address in [
+      '100.63.255.255',
+      '100.128.0.1',
+      '2001:4860::1',
+      '::ffff:100.64.0.1',
+      'fe80::1',
+    ]) {
+      expect(isLocalAddress(address, allowVpn: true), false, reason: address);
+    }
+  });
   test('framing survives arbitrary fragmentation and multiple messages', () {
     final decoder = FrameDecoder();
     final bytes = [

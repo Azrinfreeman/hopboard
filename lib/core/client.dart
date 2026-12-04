@@ -17,12 +17,15 @@ class SessionClient {
     String? address,
     int? port,
     this.content = false,
+    this.allowVpn = false,
   }) : address = address ?? host.address,
        port = port ?? host.port;
   final bool content;
+  final bool allowVpn;
   bool hostSupportsContent = false;
   late final transfers = TransferClient(
-    connect: () => connectPinned(address, port, host.fingerprint),
+    connect: () =>
+        connectPinned(address, port, host.fingerprint, allowVpn: allowVpn),
     request: _transferRequest,
     deviceId: identity.id,
     credential: host.credential,
@@ -63,11 +66,14 @@ class SessionClient {
     int port,
     String code, {
     void Function()? onPending,
+    bool allowVpn = false,
   }) async {
     final normalized = normalizePairCode(code);
-    if (!isLocalAddress(address) || port < 1 || port > 65535) {
+    if (!isLocalAddress(address, allowVpn: allowVpn) ||
+        port < 1 ||
+        port > 65535) {
       throw SessionException(
-        'Use the local IPv4 address shown on the host.',
+        'Use an allowed local address shown on the host.',
         'address',
       );
     }
@@ -169,9 +175,15 @@ class SessionClient {
     String name,
     Invitation invite, {
     void Function()? onPending,
+    bool allowVpn = false,
   }) async {
     final connection = FramedConnection(
-      await connectPinned(invite.address, invite.port, invite.fingerprint),
+      await connectPinned(
+        invite.address,
+        invite.port,
+        invite.fingerprint,
+        allowVpn: allowVpn,
+      ),
     );
     final result = Completer<SavedHost>();
     final sub = connection.messages.listen(
@@ -232,7 +244,7 @@ class SessionClient {
   Future<void> connect() async {
     if (_stopped) throw SessionException('Connection cancelled.');
     final connection = FramedConnection(
-      await connectPinned(address, port, host.fingerprint),
+      await connectPinned(address, port, host.fingerprint, allowVpn: allowVpn),
     );
     if (_stopped) {
       connection.close();
@@ -305,7 +317,7 @@ class SessionClient {
       'type': 'auth',
       'deviceId': identity.id,
       'credential': host.credential,
-      if (content) 'features': [contentFeature],
+      'features': [if (content) contentFeature, syncPolicyFeature],
       'appVersion': applicationVersion,
     });
     await hello.future.timeout(const Duration(seconds: 5));

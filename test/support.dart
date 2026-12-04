@@ -82,6 +82,8 @@ class FakeClipboard extends ClipboardBridge {
   @override
   bool get supportsAutomatic => true;
   @override
+  bool get supportsWindowsStartup => false;
+  @override
   bool get supportsImages => true;
   @override
   bool get supportsFiles => filesEnabled;

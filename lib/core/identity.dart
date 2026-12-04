@@ -106,11 +106,13 @@ class SavedHost {
     required this.port,
     required this.fingerprint,
     required this.credential,
+    this.staticRoute = false,
   });
   final String id;
   final String name;
   String address;
   int port;
+  bool staticRoute;
   final String fingerprint;
   final String credential;
   Map<String, dynamic> toJson() => {
@@ -120,6 +122,7 @@ class SavedHost {
     'port': port,
     'fingerprint': fingerprint,
     'credential': credential,
+    if (staticRoute) 'staticRoute': true,
   };
   factory SavedHost.fromJson(Map<String, dynamic> json) => SavedHost(
     id: field(json, 'id'),
@@ -128,18 +131,26 @@ class SavedHost {
     port: json['port'] as int,
     fingerprint: field(json, 'fingerprint'),
     credential: field(json, 'credential'),
+    staticRoute: json['staticRoute'] == true,
   );
 }
 
 class TrustedDevice {
-  TrustedDevice(this.id, this.name, this.credentialHash);
+  TrustedDevice(
+    this.id,
+    this.name,
+    this.credentialHash, {
+    this.policy = SyncPolicy.bidirectional,
+  });
   final String id;
   final String name;
   final String credentialHash;
+  final SyncPolicy policy;
   Map<String, dynamic> toJson() => {
     'id': id,
     'name': name,
     'hash': credentialHash,
+    if (policy != SyncPolicy.bidirectional) 'syncPolicy': policy.name,
   };
 }
 
@@ -164,6 +175,7 @@ class TrustStore {
         field(d, 'id'),
         field(d, 'name', max: 64),
         field(d, 'hash'),
+        policy: SyncPolicy.parse(d['syncPolicy']),
       );
       devices[device.id] = device;
     }
@@ -180,10 +192,15 @@ class TrustStore {
   }
 }
 
-Future<SecureSocket> connectPinned(String address, int port, String pin) async {
-  if (!isLocalAddress(address)) {
+Future<SecureSocket> connectPinned(
+  String address,
+  int port,
+  String pin, {
+  bool allowVpn = false,
+}) async {
+  if (!isLocalAddress(address, allowVpn: allowVpn)) {
     throw SessionException(
-      'This app connects only to local IPv4 addresses.',
+      'This address is outside the enabled local network ranges.',
       'address',
     );
   }

@@ -11,7 +11,9 @@ try {
     $output = Join-Path $workspace 'dist'
     New-Item -ItemType Directory -Path $output -Force | Out-Null
     $archive = Join-Path $output 'Hopboard-Windows-x64.zip'
-    Compress-Archive -Path (Join-Path $bundle '*') -DestinationPath $archive -Force
+    $bundleEntries = Get-ChildItem -LiteralPath $bundle |
+        Where-Object { $_.Name -ne 'local_clipboard.exe' }
+    Compress-Archive -LiteralPath $bundleEntries.FullName -DestinationPath $archive -Force
     $checksum = (Get-FileHash -LiteralPath $archive -Algorithm SHA256).Hash.ToLowerInvariant()
     Set-Content -LiteralPath "$archive.sha256" -Value "$checksum  Hopboard-Windows-x64.zip" -Encoding ascii
     Write-Output "Created $archive"

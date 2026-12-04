@@ -17,6 +17,7 @@ import '../core/image_content.dart';
 import '../core/file_content.dart';
 import '../core/zip_content.dart';
 import '../core/version.dart';
+import '../features/history/clipboard_history.dart';
 import '../platform/clipboard_bridge.dart';
 import '../platform/discovery.dart';
 import '../platform/secure_vault.dart';
@@ -97,6 +98,7 @@ class AppController extends ChangeNotifier {
   String? error;
   bool busy = false;
   bool connected = false;
+  SyncPolicy syncPolicy = SyncPolicy.bidirectional;
   bool automatic = false;
   bool automaticImages = false;
   bool automaticFiles = false;
@@ -123,6 +125,15 @@ class AppController extends ChangeNotifier {
   bool get needsFileDownload => item?.kind == 'files' && !filesReady;
 
   bool paused = false;
+  Timer? _pauseTimer;
+  DateTime? pauseUntil;
+  bool get supportsWindowsStartup => clipboard.supportsWindowsStartup;
+  bool launchAtLogin = false;
+  bool resumeHosting = false;
+  bool allowVpn = false;
+  Timer? _restoreHostTimer;
+  bool _restoringHost = false;
+  bool _quitting = false;
   bool keepScreenAwake = false;
   bool foreground = true;
   // Opt-in: keep receiving text while the app is not in front (Android).
@@ -226,6 +237,7 @@ class AppController extends ChangeNotifier {
 
   bool get hosting => host != null;
   bool get sharing => connected && !paused && active;
+  bool get canSend => sharing && syncPolicy.canSend;
   bool get sending => _pending != null;
   bool get mobile => mobileOverride ?? (Platform.isIOS || Platform.isAndroid);
 
@@ -236,6 +248,12 @@ class AppController extends ChangeNotifier {
   bool get supportsBackgroundReceive =>
       mobile && clipboard.supportsBackgroundReceive;
   bool get canAutomatic => clipboard.supportsAutomatic;
+  bool get canKeepHistory => !mobile && canAutomatic;
+  bool historyEnabled = false;
+  late final _history = ClipboardHistory(onChange: _notify);
+  List<HistoryEntry> get historyEntries => _history.entries;
+  int _historyGeneration = 0;
+  int? _historyRevision;
 
   static Future<AppController> load() async {
     final vault = SecureVault();
@@ -276,7 +294,9 @@ class AppController extends ChangeNotifier {
         await entry.delete(recursive: true);
       }
     }
-    await (await SharedPreferences.getInstance()).remove('lastHost');
+    final preferences = await SharedPreferences.getInstance();
+    await preferences.remove('lastHost');
+    await preferences.remove('hostSession');
   }
 
   Future<void> initialize({
@@ -321,9 +341,18 @@ class AppController extends ChangeNotifier {
         clipboard.supportsImages &&
         (preferences.getBool('automaticImages') ?? false);
     newestWins = preferences.getBool('newestWins') ?? true;
+    allowVpn = preferences.getBool('allowVpn') ?? false;
+    historyEnabled =
+        canKeepHistory && (preferences.getBool('clipboardHistory') ?? false);
     _lastHostId = preferences.getString('lastHost');
     clipboard.onSendText = sendExternalText;
     await clipboard.initialize();
+    if (supportsWindowsStartup) {
+      resumeHosting = preferences.getBool('resumeHosting') ?? false;
+      launchAtLogin = await clipboard.getLaunchAtLogin().catchError(
+        (Object _) => false,
+      );
+    }
     _fileDropSub = clipboard.fileDrops.stream.listen((paths) {
       unawaited(
         sendFiles(paths).catchError((Object failure) {
@@ -345,6 +374,12 @@ class AppController extends ChangeNotifier {
     _actionSub = clipboard.actions.stream.listen((action) {
       if (action == 'pause') {
         unawaited(setPaused(!paused));
+      } else if (action == 'pause5') {
+        unawaited(setPaused(true, duration: const Duration(minutes: 5)));
+      } else if (action == 'pause15') {
+        unawaited(setPaused(true, duration: const Duration(minutes: 15)));
+      } else if (action == 'pause60') {
+        unawaited(setPaused(true, duration: const Duration(hours: 1)));
       } else if (action == 'stopBackground') {
         unawaited(setBackgroundReceive(false));
       } else if (action == 'quit') {
@@ -362,14 +397,18 @@ class AppController extends ChangeNotifier {
     discovery.onChange = () {
       final saved = selectedHost;
       final nearby = saved == null ? null : discovery.hosts[saved.id];
-      if (saved != null && nearby != null && !connected && !_connecting) {
+      if (saved != null &&
+          !saved.staticRoute &&
+          nearby != null &&
+          !connected &&
+          !_connecting) {
         unawaited(_connect());
       }
       _notify();
     };
     if (loadInterfaces) {
       try {
-        interfaces = await LanInterface.list();
+        interfaces = await LanInterface.list(allowVpn: allowVpn);
       } catch (_) {}
     }
     if (discover) {
@@ -386,6 +425,8 @@ class AppController extends ChangeNotifier {
           showError(failure);
         }),
       );
+    } else if (resumeHosting && preferences.containsKey('hostSession')) {
+      unawaited(_restoreHost());
     }
     await clipboard.readyForSendRequests();
     _notify();
@@ -394,7 +435,10 @@ class AppController extends ChangeNotifier {
   void _notify() {
     if (_disposed) return;
     notifyListeners();
-    unawaited(clipboard.updateTray(paused, status).catchError((Object _) {}));
+    final trayStatus = paused ? 'Sharing paused' : status;
+    unawaited(
+      clipboard.updateTray(paused, trayStatus).catchError((Object _) {}),
+    );
   }
 
   void showError(Object failure) {
@@ -428,24 +472,48 @@ class AppController extends ChangeNotifier {
     _notify();
   }
 
-  Future<void> startHost(
-    LanInterface interface, {
-    int port = defaultPort,
+  Future<void> startHost(LanInterface interface, {int port = defaultPort}) =>
+      _startHost(interface, port);
+
+  Future<void> _startHost(
+    LanInterface interface,
+    int port, {
+    bool restoring = false,
   }) async {
-    if (busy) return;
-    await _networkAccess();
+    if (busy || _quitting) {
+      return;
+    }
+    final generation = _connectionGeneration;
     busy = true;
     _notify();
     try {
-      await leave();
+      await _networkAccess();
+      if (generation != _connectionGeneration || _disposed || _quitting) {
+        return;
+      }
+      final binding = generation + 1;
+      await _leave(rememberSession: restoring);
       final localHost = LocalHost(
         identity,
         trust,
         name,
         content: clipboard.supportsImages,
+        allowVpn: allowVpn,
       );
       localHost.transfers.source = _imageSource;
-      await localHost.start(interface.address, port);
+      try {
+        await localHost.start(interface.address, port);
+      } catch (_) {
+        await localHost.stop();
+        rethrow;
+      }
+      if (_disposed ||
+          _quitting ||
+          binding != _connectionGeneration ||
+          (restoring && !resumeHosting)) {
+        await localHost.stop();
+        return;
+      }
       host = localHost;
       _interfaceName = interface.name;
       _epoch = localHost.engine.epoch;
@@ -466,15 +534,14 @@ class AppController extends ChangeNotifier {
           }),
         );
       });
+      await _rememberHostedSession();
       await _baseline();
+      if (host != localHost || _disposed || _quitting) {
+        return;
+      }
       _message(localHost.engine.snapshot());
       try {
-        await discovery.advertise(
-          identity.id,
-          name,
-          interface.address,
-          localHost.port,
-        );
+        await _advertiseHost(localHost, interface.address);
       } catch (_) {
         status = 'Hosting · discovery unavailable, use QR pairing';
       }
@@ -482,6 +549,163 @@ class AppController extends ChangeNotifier {
       busy = false;
       _notify();
     }
+  }
+
+  Future<void> setLaunchAtLogin(bool value) async {
+    if (!supportsWindowsStartup) {
+      return;
+    }
+    await clipboard.setLaunchAtLogin(value);
+    launchAtLogin = await clipboard.getLaunchAtLogin();
+    _notify();
+  }
+
+  Future<void> setAllowVpn(bool value) async {
+    if (hosting || selectedHost != null || busy) {
+      throw SessionException('Leave the current session to change VPN access.');
+    }
+    final available = await LanInterface.list(allowVpn: value);
+    if (hosting || selectedHost != null || busy) {
+      throw SessionException('Leave the current session to change VPN access.');
+    }
+    await preferences.setBool('allowVpn', value);
+    allowVpn = value;
+    interfaces = available;
+    _notify();
+  }
+
+  Future<void> _advertiseHost(LocalHost localHost, String address) async {
+    if (!isLocalAddress(address)) {
+      return;
+    }
+    await discovery.advertise(identity.id, name, address, localHost.port);
+  }
+
+  Future<void> setSavedRoute(
+    SavedHost saved, {
+    String? address,
+    int? port,
+  }) async {
+    final previous = (saved.address, saved.port, saved.staticRoute);
+    if (address != null && port != null) {
+      if (!isLocalAddress(address, allowVpn: allowVpn) ||
+          port < 1 ||
+          port > 65535) {
+        throw const FormatException('Enter an allowed local address and port.');
+      }
+      saved.address = address;
+      saved.port = port;
+      saved.staticRoute = true;
+    } else {
+      saved.staticRoute = false;
+    }
+    try {
+      await trust.save();
+    } catch (_) {
+      saved.address = previous.$1;
+      saved.port = previous.$2;
+      saved.staticRoute = previous.$3;
+      rethrow;
+    }
+    if (saved.staticRoute || selectedHost?.id == saved.id) {
+      await joinSaved(saved);
+    }
+    _notify();
+  }
+
+  Future<void> setResumeHosting(bool value) async {
+    if (!supportsWindowsStartup) {
+      return;
+    }
+    resumeHosting = value;
+    await preferences.setBool('resumeHosting', value);
+    if (value) {
+      await _rememberHostedSession();
+    } else {
+      _restoreHostTimer?.cancel();
+      await preferences.remove('hostSession');
+      if (!hosting && selectedHost == null) {
+        status = 'Ready to connect';
+      }
+    }
+    _notify();
+  }
+
+  Future<void> _rememberHostedSession() async {
+    final current = host;
+    final adapter = _interfaceName;
+    final address = current?.address;
+    if (resumeHosting &&
+        current != null &&
+        adapter != null &&
+        address != null) {
+      await preferences.setStringList('hostSession', [
+        adapter,
+        address,
+        current.port.toString(),
+      ]);
+    }
+  }
+
+  Future<void> _restoreHost() async {
+    if (!resumeHosting || _restoringHost || _disposed || _quitting || hosting) {
+      return;
+    }
+    final saved = preferences.getStringList('hostSession');
+    if (saved == null || saved.length != 3) {
+      return;
+    }
+    final port = int.tryParse(saved[2]);
+    if (port == null || port < 1 || port > 65535) {
+      return;
+    }
+    _restoringHost = true;
+    try {
+      if (!busy && selectedHost == null) {
+        final adapter = _findHostAdapter(saved[0], saved[1]);
+        if (adapter != null) {
+          await _startHost(adapter, port, restoring: true);
+        }
+      }
+    } catch (_) {
+      // Keep the saved adapter and port when the network or listener is busy.
+    } finally {
+      _restoringHost = false;
+    }
+    if (!hosting &&
+        !_disposed &&
+        !_quitting &&
+        resumeHosting &&
+        preferences.containsKey('hostSession')) {
+      status = 'Waiting to host on ${saved[0]}';
+      _scheduleHostRestore();
+      _notify();
+    }
+  }
+
+  LanInterface? _findHostAdapter(String? name, String? address) {
+    if (address == null) {
+      return null;
+    }
+    final previous = InternetAddress.tryParse(address);
+    if (previous == null) {
+      return null;
+    }
+    final candidates = interfaces.where((adapter) => adapter.name == name);
+    final sameRange = isLocalAddress(address);
+    return candidates
+            .where((adapter) => adapter.address == address)
+            .firstOrNull ??
+        candidates.where((adapter) {
+          final current = InternetAddress.tryParse(adapter.address);
+          return current?.type == previous.type &&
+              isLocalAddress(adapter.address) == sameRange;
+        }).firstOrNull;
+  }
+
+  void _scheduleHostRestore() {
+    _restoreHostTimer?.cancel();
+    _restoreHostTimer = Timer(const Duration(seconds: 5), networkChanged);
   }
 
   void newInvitation() {
@@ -500,7 +724,7 @@ class AppController extends ChangeNotifier {
   Future<void> pair(String encoded) async {
     if (busy) return;
     await _networkAccess();
-    final invite = Invitation.parse(encoded.trim());
+    final invite = Invitation.parse(encoded.trim(), allowVpn: allowVpn);
     if (invite.hostId == identity.id) {
       throw SessionException('Choose another device to join.');
     }
@@ -513,6 +737,7 @@ class AppController extends ChangeNotifier {
         identity,
         name,
         invite,
+        allowVpn: allowVpn,
         onPending: () {
           status = 'Waiting for approval on the host';
           _notify();
@@ -540,6 +765,7 @@ class AppController extends ChangeNotifier {
         address,
         port,
         normalized,
+        allowVpn: allowVpn,
         onPending: () {
           status = 'Waiting for approval on the host';
           _notify();
@@ -597,7 +823,8 @@ class AppController extends ChangeNotifier {
     // an advertised route first, but adopt it only once the pin matches.
     final nearby = discovery.hosts[saved.id];
     final routes = <(String, int)>[
-      if (nearby != null &&
+      if (!saved.staticRoute &&
+          nearby != null &&
           (nearby.address != saved.address || nearby.port != saved.port))
         (nearby.address, nearby.port),
       (saved.address, saved.port),
@@ -615,6 +842,7 @@ class AppController extends ChangeNotifier {
           address: address,
           port: port,
           content: clipboard.supportsImages,
+          allowVpn: allowVpn,
         );
         client.transfers.source = _imageSource;
         _client = client;
@@ -800,7 +1028,19 @@ class AppController extends ChangeNotifier {
           if (sequence is! int || sequence < 0) {
             throw const FormatException('Invalid sequence.');
           }
-          final initial = _awaitingSnapshot;
+          final nextPolicy = SyncPolicy.parse(message['syncPolicy']);
+          final policyChanged = syncPolicy != nextPolicy;
+          final initial = _awaitingSnapshot || policyChanged;
+          if (policyChanged) {
+            syncPolicy = nextPolicy;
+            _candidate = null;
+            _coalesce?.cancel();
+            _revision++;
+            if (!syncPolicy.canSend ||
+                (_pending?.automatic == true && !syncPolicy.canAutoSend)) {
+              _cancelPublication(null);
+            }
+          }
           _awaitingSnapshot = false;
           _epoch = epoch;
           _sequence = sequence;
@@ -901,7 +1141,9 @@ class AppController extends ChangeNotifier {
               // this device already showed, so it cannot cover a newer copy.
               final staleReturn =
                   initial && _returnedFromAway && current.id == _lastSeenItemId;
-              if (_background) {
+              if (policyChanged) {
+                itemStatus = _manualCopyReason(current);
+              } else if (_background) {
                 _queueBackgroundApply(current, initial);
               } else if (staleReturn) {
                 itemStatus =
@@ -1108,7 +1350,12 @@ class AppController extends ChangeNotifier {
   /// Text only. Judges the phone clipboard by its change stamp, so it never
   /// reads what the user copied. A newer local copy is kept and the item waits.
   void _queueBackgroundApply(ClipItem current, bool initial) {
-    if (!current.payload.isText || !automatic || paused) return;
+    if (!current.payload.isText ||
+        !automatic ||
+        !syncPolicy.canAutoReceive ||
+        paused) {
+      return;
+    }
     if (initial && current.id == _lastSeenItemId) return;
     final guard = _revision;
     final connection = _connectionGeneration;
@@ -1206,7 +1453,7 @@ class AppController extends ChangeNotifier {
   }
 
   Future<void> installUpdate(PreparedUpdate update) async {
-    await leave();
+    await _leave(rememberSession: true);
     await updates.install(update);
   }
 
@@ -1222,6 +1469,7 @@ class AppController extends ChangeNotifier {
 
   bool _autoAccepts(ClipItem current) =>
       automatic &&
+      syncPolicy.canAutoReceive &&
       (current.payload.isText ||
           automaticImages && current.payload.image != null ||
           automaticFiles &&
@@ -1233,8 +1481,15 @@ class AppController extends ChangeNotifier {
                   autoDownloadLimit > 0 &&
                       current.payload.totalBytes <= autoDownloadLimit));
 
-  Future<void> setPaused(bool value) async {
+  Future<void> setPaused(bool value, {Duration? duration}) async {
+    _pauseTimer?.cancel();
+    pauseUntil = null;
+    if (value && duration != null) {
+      pauseUntil = DateTime.now().add(duration);
+      _pauseTimer = Timer(duration, () => unawaited(setPaused(false)));
+    }
     paused = value;
+    _historyGeneration++;
     if (backgroundReceive) unawaited(_syncBackgroundService());
     if (item?.payload.isText == true &&
         (itemStatus == 'Ready to paste' || itemStatus == 'Sharing paused')) {
@@ -1245,9 +1500,69 @@ class AppController extends ChangeNotifier {
     _revision++;
     _cancelImageReceive();
     _cancelPublication(null);
+    _notify();
     if (!paused) await _baseline();
     if (item != null) _receipt(item!, paused ? 'paused' : 'needsAction');
     _notify();
+  }
+
+  Future<void> setHistoryEnabled(bool value) async {
+    if (!canKeepHistory) {
+      return;
+    }
+    historyEnabled = value;
+    if (!value) {
+      clearHistory();
+    } else {
+      _historyGeneration++;
+    }
+    _notify();
+    if (!await preferences.setBool('clipboardHistory', value)) {
+      if (historyEnabled == value && value) {
+        historyEnabled = false;
+        clearHistory();
+        _notify();
+      }
+      throw SessionException('Could not save the clipboard history setting.');
+    }
+  }
+
+  void clearHistory() {
+    _historyGeneration++;
+    _history.clear();
+  }
+
+  Future<void> copyHistoryEntry(HistoryEntry entry) {
+    final generation = _historyGeneration;
+    final revision = ++_revision;
+    _cancelPublication(null);
+    _cancelImageReceive();
+    bool valid() =>
+        !_disposed &&
+        !_quitting &&
+        historyEnabled &&
+        _historyGeneration == generation &&
+        _revision == revision &&
+        _history.contains(entry);
+    final result = _application.then((_) async {
+      final before = await _retryClipboard(clipboard.read, valid);
+      final copied = await _retryClipboard(
+        () => clipboard.write(entry.text, expectedRevision: before.revision),
+        valid,
+      );
+      if (!copied) {
+        throw SessionException('The clipboard changed. Try Copy again.');
+      }
+      _localDirty = true;
+      _protect(_ClipboardProtection.localCopy);
+      if (item != null) {
+        itemStatus = 'Copied from local history';
+        _receipt(item!, 'needsAction');
+      }
+      _notify();
+    });
+    _application = result.catchError((Object _) {});
+    return result;
   }
 
   /// Newest-wins is a desktop policy; phones keep their existing protection.
@@ -1280,6 +1595,9 @@ class AppController extends ChangeNotifier {
 
   String _manualCopyReason(ClipItem current) {
     if (paused) return 'Sharing paused';
+    if (syncPolicy == SyncPolicy.manual) {
+      return 'Manual sharing. Copy to use this item.';
+    }
     if (_baselineReading || _protection == _ClipboardProtection.unknown) {
       return 'Clipboard could not be checked. Copy to try again.';
     }
@@ -1349,10 +1667,17 @@ class AppController extends ChangeNotifier {
   }
 
   Future<void> _clipboardChanged() async {
-    if (_disposed || _externalSending || !automatic || paused || !foreground) {
+    if (_disposed ||
+        _quitting ||
+        _externalSending ||
+        (!automatic && !historyEnabled) ||
+        paused ||
+        !foreground) {
       return;
     }
-    _captureUnresolved = true;
+    if (automatic) {
+      _captureUnresolved = true;
+    }
     final capture = ++_captureGeneration;
     if (_clipboardReading) {
       _clipboardReadAgain = true;
@@ -1360,24 +1685,44 @@ class AppController extends ChangeNotifier {
     }
     _clipboardReading = true;
     final connection = _connectionGeneration;
+    final historyGeneration = _historyGeneration;
     bool valid() =>
         !_disposed &&
         capture == _captureGeneration &&
         connection == _connectionGeneration &&
-        automatic &&
+        (automatic || historyEnabled) &&
         !paused &&
         foreground;
     try {
-      final snapshot = await _retryClipboard(
-        () async => automaticImages || automaticFiles
-            ? await clipboard.readContent(
-                includeImages: automaticImages,
-                includeRich: true,
-              )
-            : await clipboard.read(includeRich: true),
-        valid,
-      );
+      final snapshot = await _retryClipboard(() async {
+        if (!automatic) {
+          return clipboard.read();
+        }
+        if (automaticImages || automaticFiles) {
+          return clipboard.readContent(
+            includeImages: automaticImages,
+            includeRich: true,
+          );
+        }
+        return clipboard.read(includeRich: true);
+      }, valid);
       _captureUnresolved = false;
+      if (historyEnabled &&
+          historyGeneration == _historyGeneration &&
+          snapshot.revision != _historyRevision) {
+        _historyRevision = snapshot.revision;
+        final text = snapshot.text;
+        if (!snapshot.ownWrite &&
+            !snapshot.sensitive &&
+            !snapshot.hasFiles &&
+            !snapshot.hasImage &&
+            text != null) {
+          _history.record(text);
+        }
+      }
+      if (!automatic) {
+        return;
+      }
       if (error == _captureBusyMessage) error = null;
       if (snapshot.revision == _observedRevision) return;
       _observedRevision = snapshot.revision;
@@ -1432,18 +1777,18 @@ class AppController extends ChangeNotifier {
     } on _ClipboardOperationCancelled {
       // A newer event or lifecycle change owns the next capture.
     } on PlatformException catch (failure) {
-      if (valid()) {
+      if (valid() && automatic) {
         error = failure.code == 'busy'
             ? _captureBusyMessage
             : 'This clipboard content could not be read. Use a supported item.';
       }
     } on FormatException {
-      if (valid()) {
+      if (valid() && automatic) {
         error =
             'This clipboard item cannot be shared. Check its format and size.';
       }
     } catch (_) {
-      if (valid()) {
+      if (valid() && automatic) {
         error =
             'This clipboard content could not be read. Use a supported item.';
       }
@@ -1471,6 +1816,7 @@ class AppController extends ChangeNotifier {
         _candidate == null ||
         !sharing ||
         !automatic ||
+        !syncPolicy.canAutoSend ||
         _awaitingSnapshot) {
       return;
     }
@@ -1603,6 +1949,12 @@ class AppController extends ChangeNotifier {
     bool automaticSend = false,
     int? nativeRevision,
   }) async {
+    if (!syncPolicy.canSend || (automaticSend && !syncPolicy.canAutoSend)) {
+      throw SessionException(
+        'This device’s sharing mode blocks this send.',
+        'policy',
+      );
+    }
     final generation = _connectionGeneration;
     final files = snapshot.hasFiles
         ? await FileContent.create(
@@ -1644,6 +1996,7 @@ class AppController extends ChangeNotifier {
         'requestId': randomSecret(16),
         'epoch': _epoch,
         'baseSeq': _sequence,
+        'automatic': automaticSend,
         ...payload.toJson(),
       },
       automaticSend,
@@ -2612,6 +2965,9 @@ class AppController extends ChangeNotifier {
     if (paused || !foreground) {
       throw SessionException('Resume sharing before copying.');
     }
+    if (!syncPolicy.canReceive) {
+      throw SessionException('This device is set to send only.', 'policy');
+    }
     _revision++;
     _cancelPublication(null);
     final guard = _revision;
@@ -2789,6 +3145,9 @@ class AppController extends ChangeNotifier {
   }
 
   void networkChanged() {
+    if (_disposed || _quitting) {
+      return;
+    }
     _networkTimer?.cancel();
     _networkTimer = Timer(
       const Duration(milliseconds: 500),
@@ -2797,11 +3156,13 @@ class AppController extends ChangeNotifier {
   }
 
   Future<void> _networkChanged() async {
-    if (!active || _rebindBusy) return;
+    if (!active || _rebindBusy || _disposed || _quitting) {
+      return;
+    }
     _rebindBusy = true;
     try {
       final before = {for (final i in interfaces) i.address};
-      interfaces = await LanInterface.list();
+      interfaces = await LanInterface.list(allowVpn: allowVpn);
       final unchanged =
           before.length == interfaces.length &&
           interfaces.every((i) => before.contains(i.address));
@@ -2809,27 +3170,25 @@ class AppController extends ChangeNotifier {
         final old = host!;
         // Stay on the adapter the user chose. Falling back to whichever is
         // first can strand the host on a virtual or link-local adapter.
-        final interface = interfaces
-            .where((i) => i.name == _interfaceName)
-            .firstOrNull;
+        final interface = _findHostAdapter(_interfaceName, old.address);
         if (interface == null) {
           connected = false;
           status = 'Waiting for $_interfaceName · restart hosting to switch';
         } else if (!connected || interface.address != old.address) {
           connected = false;
           await old.rebind(interface.address);
+          if (host != old || _disposed || _quitting) {
+            return;
+          }
           invitation = null;
           _interfaceName = interface.name;
           connected = true;
           status = 'Hosting on ${interface.address}';
           try {
-            await discovery.advertise(
-              identity.id,
-              name,
-              interface.address,
-              old.port,
-            );
+            await discovery.stopAdvertising();
+            await _advertiseHost(old, interface.address);
           } catch (_) {}
+          await _rememberHostedSession();
         }
       } else if (selectedHost != null && !(connected && unchanged)) {
         // VPN, Hyper-V, and Bluetooth adapters raise events too; a working
@@ -2839,6 +3198,8 @@ class AppController extends ChangeNotifier {
         _connectionGeneration++;
         _connecting = false;
         await _connect();
+      } else if (selectedHost == null) {
+        await _restoreHost();
       }
     } catch (_) {
       status = 'Waiting for a local network';
@@ -2850,6 +3211,8 @@ class AppController extends ChangeNotifier {
           const Duration(seconds: 5),
           () => unawaited(_networkChanged()),
         );
+      } else if (resumeHosting && preferences.containsKey('hostSession')) {
+        _scheduleHostRestore();
       }
     } finally {
       _rebindBusy = false;
@@ -2864,14 +3227,17 @@ class AppController extends ChangeNotifier {
     _notify();
   }
 
-  Future<void> leave() async {
+  Future<void> leave() => _leave();
+
+  Future<void> _leave({bool rememberSession = false}) async {
+    _connectionGeneration++;
+    _restoreHostTimer?.cancel();
     _cancelImageReceive();
     _receivedPng = null;
     _receivedId = null;
     _outgoingPng = null;
     _outgoingFiles = null;
     _outgoingId = null;
-    _connectionGeneration++;
     _connecting = false;
     _reconnect?.cancel();
     _cancelPublication(null);
@@ -2883,6 +3249,7 @@ class AppController extends ChangeNotifier {
     _client?.stop();
     _client = null;
     selectedHost = null;
+    syncPolicy = SyncPolicy.bidirectional;
     final localHost = host;
     host = null;
     await localHost?.stop();
@@ -2911,16 +3278,18 @@ class AppController extends ChangeNotifier {
     _attempt = 0;
     _awaitingSnapshot = true;
     status = 'Ready to connect';
-    await preferences.remove('lastHost');
+    if (!rememberSession) {
+      await preferences.remove('hostSession');
+      await preferences.remove('lastHost');
+    }
     _notify();
   }
 
   Future<void> quit() async {
-    final reconnectHost = selectedHost?.id;
-    await leave();
-    if (reconnectHost != null) {
-      await preferences.setString('lastHost', reconnectHost);
-    }
+    _quitting = true;
+    clearHistory();
+    _pauseTimer?.cancel();
+    await _leave(rememberSession: true);
     try {
       await discovery.stop();
     } catch (_) {}
@@ -2933,7 +3302,10 @@ class AppController extends ChangeNotifier {
     _cancelClipboardCapture();
     _cancelImageReceive();
     _cacheSweep?.cancel();
+    _restoreHostTimer?.cancel();
+    _pauseTimer?.cancel();
     _disposed = true;
+    clearHistory();
     _reconnect?.cancel();
     _coalesce?.cancel();
     _retry?.cancel();

@@ -39,14 +39,22 @@ class _Peer {
   String? id;
   bool pairing = false;
   bool content = false;
+  bool supportsPolicy = false;
   String? appVersion;
   PairCodeServer? codePair;
   Timer? authenticationTimer;
 }
 
 class LocalHost {
-  LocalHost(this.identity, this.trust, this.name, {this.content = false});
+  LocalHost(
+    this.identity,
+    this.trust,
+    this.name, {
+    this.content = false,
+    this.allowVpn = false,
+  });
   final bool content;
+  final bool allowVpn;
   final Identity identity;
   final TrustStore trust;
   final String name;
@@ -86,6 +94,12 @@ class LocalHost {
   int get port => _port;
 
   Future<void> start(String interface, [int port = defaultPort]) async {
+    if (!isLocalAddress(interface, allowVpn: allowVpn)) {
+      throw SessionException(
+        'Choose an allowed local network address.',
+        'address',
+      );
+    }
     address = interface;
     transfers.onCacheChange = _state;
     engine.onChange = () {
@@ -145,8 +159,26 @@ class LocalHost {
     if (_stopped) return;
     events.add(_snapshot(content));
     for (final p in _peers.where((p) => p.id != null)) {
-      p.connection.post(_snapshot(p.content));
+      p.connection.post(_snapshotFor(p));
     }
+  }
+
+  Map<String, dynamic> _snapshotFor(_Peer peer) {
+    final policy = trust.devices[peer.id]?.policy ?? SyncPolicy.bidirectional;
+    final current = engine.item;
+    if (current != null &&
+        current.senderId != peer.id &&
+        (!policy.canReceive ||
+            policy == SyncPolicy.manual && !peer.supportsPolicy)) {
+      return {
+        'type': 'state',
+        'epoch': engine.epoch,
+        'seq': engine.sequence,
+        'item': null,
+        'syncPolicy': policy.name,
+      };
+    }
+    return {..._snapshot(peer.content), 'syncPolicy': policy.name};
   }
 
   void refreshContent() => _state();
@@ -172,6 +204,15 @@ class LocalHost {
   bool get codeExhausted => _codeWindow?.exhausted ?? false;
 
   Future<void> rebind(String interface) async {
+    if (_stopped) {
+      return;
+    }
+    if (!isLocalAddress(interface, allowVpn: allowVpn)) {
+      throw SessionException(
+        'Choose an allowed local network address.',
+        'address',
+      );
+    }
     cancelInvite();
     transfers.reset(clearCache: false);
     final previousPort = port;
@@ -179,15 +220,20 @@ class LocalHost {
     for (final peer in _peers.toList()) {
       peer.connection.close();
     }
-    _server = await SecureServerSocket.bind(
+    final server = await SecureServerSocket.bind(
       interface,
       previousPort,
       identity.context(),
       backlog: 16,
     );
-    _port = _server!.port;
+    if (_stopped) {
+      await server.close();
+      return;
+    }
+    _server = server;
+    _port = server.port;
     address = interface;
-    _server!.listen(
+    server.listen(
       _accept,
       onError: (Object error) {
         if (!_stopped && error is! HandshakeException) {
@@ -207,7 +253,7 @@ class LocalHost {
     final address = socket.remoteAddress.address;
     final unauthenticated = _peers.where((p) => p.id == null);
     if (_stopped ||
-        !isLocalAddress(address) ||
+        !isLocalAddress(address, allowVpn: allowVpn) ||
         _pendingSockets.length + unauthenticated.length >= 8 ||
         _pendingSockets
                     .where((s) => s.remoteAddress.address == address)
@@ -240,9 +286,19 @@ class LocalHost {
       if (first['type'] == 'data') {
         final id = field(first, 'deviceId');
         final credential = field(first, 'credential');
-        if (trust.devices[id]?.credentialHash !=
-            sha256.convert(utf8.encode(credential)).toString()) {
+        final device = trust.devices[id];
+        if (device == null ||
+            device.credentialHash !=
+                sha256.convert(utf8.encode(credential)).toString()) {
           throw SessionException('Device access revoked.', 'unauthorized');
+        }
+        final role = first['role'];
+        if ((role == 'fetch' && !device.policy.canReceive) ||
+            ((role == 'upload' || role == 'serve') && !device.policy.canSend)) {
+          throw SessionException(
+            'This device’s sharing mode blocks this transfer.',
+            'policy',
+          );
         }
         await transfers.accept(socket, reader, first);
       } else {
@@ -342,6 +398,9 @@ class LocalHost {
         peer.content =
             message['features'] is List &&
             (message['features'] as List).contains(contentFeature);
+        peer.supportsPolicy =
+            message['features'] is List &&
+            (message['features'] as List).contains(syncPolicyFeature);
         peer.appVersion = message['appVersion'] is String
             ? field(message, 'appVersion', max: 64)
             : null;
@@ -355,7 +414,7 @@ class LocalHost {
           'features': [contentFeature],
           'appVersion': applicationVersion,
         });
-        peer.connection.post(_snapshot(peer.content));
+        peer.connection.post(_snapshotFor(peer));
         if (!peer.content &&
             (peer.appVersion == null ||
                 (compareVersions(peer.appVersion!, applicationVersion) ?? -1) <
@@ -371,14 +430,27 @@ class LocalHost {
         return;
       }
       final id = peer.id!;
+      final device = trust.devices[id];
+      if (device == null) {
+        throw SessionException('Device access revoked.', 'unauthorized');
+      }
+      final policy = device.policy;
       switch (message['type']) {
         case 'publish':
+          if (!policy.canSend ||
+              policy == SyncPolicy.manual &&
+                  (!peer.supportsPolicy || message['automatic'] != false)) {
+            throw SessionException(
+              'This device’s sharing mode blocks this send.',
+              'policy',
+            );
+          }
           if (!peer.content &&
               message['kind'] != null &&
               message['kind'] != 'text') {
             throw SessionException('Content capability required.', 'protocol');
           }
-          final ack = engine.publish(id, trust.devices[id]!.name, message);
+          final ack = engine.publish(id, device.name, message);
           peer.connection.post(ack);
         case 'fetch':
         case 'upload':
@@ -386,6 +458,20 @@ class LocalHost {
             throw SessionException('Content capability required.', 'protocol');
           }
           final role = message['type'] as String;
+          if (role == 'fetch' &&
+              (!policy.canReceive ||
+                  policy == SyncPolicy.manual && !peer.supportsPolicy)) {
+            throw SessionException(
+              'This device’s sharing mode blocks downloads.',
+              'policy',
+            );
+          }
+          if (role == 'upload' && !policy.canSend) {
+            throw SessionException(
+              'This device’s sharing mode blocks uploads.',
+              'policy',
+            );
+          }
           final entry = message['entry'];
           final offset = message['offset'] ?? 0;
           if (entry is! int || offset is! int) {
@@ -422,7 +508,7 @@ class LocalHost {
         'requestId': message['requestId'],
       });
       if (error.code == 'conflict') {
-        peer.connection.post(_snapshot(peer.content));
+        peer.connection.post(_snapshotFor(peer));
       }
       if (peer.id == null) {
         await Future<void>.delayed(const Duration(milliseconds: 50));
@@ -459,7 +545,10 @@ class LocalHost {
       _startsByAddress[peer.address] = starts;
       if (starts > 6 ||
           _startsByAddress.values.fold<int>(0, (a, b) => a + b) > 30) {
-        throw SessionException('Too many pairing attempts. Try again later.', 'busy');
+        throw SessionException(
+          'Too many pairing attempts. Try again later.',
+          'busy',
+        );
       }
       final exchange = window.start(nonce, source: peer.address);
       peer.codePair = exchange;
@@ -556,6 +645,7 @@ class LocalHost {
       id,
       request.name,
       sha256.convert(utf8.encode(credential)).toString(),
+      policy: previous?.policy ?? SyncPolicy.bidirectional,
     );
     try {
       await trust.save();
@@ -630,6 +720,7 @@ class LocalHost {
             'id': device.id,
             'name': device.name,
             'host': false,
+            'syncPolicy': device.policy.name,
             'online': _peers.any(
               (p) => p.id == device.id && !p.connection.closed,
             ),
@@ -682,6 +773,33 @@ class LocalHost {
     engine.forget(id);
     _receipts.remove(id);
     _progress.remove(id);
+    _members();
+  }
+
+  Future<void> setSyncPolicy(String id, SyncPolicy policy) async {
+    final device = trust.devices[id];
+    if (device == null || device.policy == policy) {
+      return;
+    }
+    final updated = TrustedDevice(
+      device.id,
+      device.name,
+      device.credentialHash,
+      policy: policy,
+    );
+    trust.devices[id] = updated;
+    transfers.forget(id);
+    try {
+      await trust.save();
+    } catch (_) {
+      if (identical(trust.devices[id], updated)) {
+        trust.devices[id] = device;
+      }
+      _state();
+      _members();
+      rethrow;
+    }
+    _state();
     _members();
   }
 

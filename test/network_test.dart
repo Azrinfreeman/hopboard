@@ -112,6 +112,90 @@ void main() {
   });
 
   test(
+    'host enforces device send, receive and manual policies over TLS',
+    () async {
+      final trust = TrustStore(MemoryVault());
+      final host = LocalHost(identity, trust, 'Host', content: true);
+      await host.start('127.0.0.1', 0);
+      addTearDown(host.stop);
+      final approvals = host.pairing.stream.listen(
+        (request) => request.decide(true),
+      );
+      addTearDown(approvals.cancel);
+      final peer = Identity(
+        'policy-client',
+        identity.certificate,
+        identity.privateKey,
+      );
+      final saved = await SessionClient.pair(peer, 'Client', host.invite());
+      final client = SessionClient(peer, saved, content: true);
+      addTearDown(client.stop);
+      final initial = message(client, 'state');
+      await client.connect();
+      await initial;
+
+      Map<String, Object> publish(String text, {bool automatic = false}) => {
+        'type': 'publish',
+        'requestId': randomSecret(),
+        'epoch': host.engine.epoch,
+        'baseSeq': host.engine.sequence,
+        'automatic': automatic,
+        'text': text,
+      };
+
+      var state = message(client, 'state');
+      await host.setSyncPolicy(peer.id, SyncPolicy.receiveOnly);
+      expect((await state)['syncPolicy'], 'receiveOnly');
+      var rejected = message(client, 'error');
+      await client.send(publish('blocked explicit send'));
+      expect((await rejected)['code'], 'policy');
+      expect(host.engine.sequence, 0);
+      rejected = message(client, 'error');
+      await client.send({
+        'type': 'upload',
+        'requestId': 'blocked-upload',
+        'itemId': 'unused',
+        'entry': 0,
+      });
+      expect((await rejected)['code'], 'policy');
+      state = message(client, 'state');
+      host.publish(publish('received text'));
+      expect(((await state)['item'] as Map)['text'], 'received text');
+
+      state = message(client, 'state');
+      await host.setSyncPolicy(peer.id, SyncPolicy.sendOnly);
+      expect((await state)['item'], isNull);
+      rejected = message(client, 'error');
+      await client.send({
+        'type': 'fetch',
+        'requestId': 'blocked-fetch',
+        'itemId': host.engine.item!.id,
+        'entry': 0,
+      });
+      expect((await rejected)['code'], 'policy');
+      state = message(client, 'state');
+      host.publish(publish('hidden text'));
+      expect((await state)['item'], isNull);
+      var ack = message(client, 'ack');
+      await client.send(publish('send only works', automatic: true));
+      expect((await ack)['seq'], 3);
+
+      state = message(client, 'state');
+      await host.setSyncPolicy(peer.id, SyncPolicy.manual);
+      expect((await state)['syncPolicy'], 'manual');
+      rejected = message(client, 'error');
+      await client.send(publish('blocked automatic send', automatic: true));
+      expect((await rejected)['code'], 'policy');
+      ack = message(client, 'ack');
+      await client.send(publish('manual send works'));
+      expect((await ack)['seq'], 4);
+      final reloaded = TrustStore(trust.vault);
+      await reloaded.load();
+      expect(reloaded.devices[peer.id]?.policy, SyncPolicy.manual);
+    },
+  );
+
+  test(
     'six-digit pairing waits for approval and saves a usable certificate pin',
     () async {
       final trust = TrustStore(MemoryVault());

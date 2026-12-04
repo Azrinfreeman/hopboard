@@ -19,6 +19,24 @@ class _PermissionDeniedClipboard extends FakeClipboard {
   }
 }
 
+class _WindowsStartupClipboard extends FakeClipboard {
+  bool registered = false;
+
+  @override
+  bool get supportsWindowsStartup => true;
+
+  @override
+  Future<bool> getLaunchAtLogin() async => registered;
+
+  @override
+  Future<void> setLaunchAtLogin(bool enabled) async {
+    registered = enabled;
+  }
+
+  @override
+  Future<void> quit() async {}
+}
+
 // Hold only the host controller's acknowledgement; transport and state
 // broadcasts still use the real loopback session.
 class _HeldAckHost extends LocalHost {
@@ -73,6 +91,47 @@ void main() {
     a.dispose();
     b.dispose();
   });
+
+  test(
+    'quit preserves a hosted session and explicit stop removes it',
+    () async {
+      await b.leave();
+      final clipboard = _WindowsStartupClipboard();
+      final interface = LanInterface('test adapter', '127.0.0.1');
+
+      Future<AppController> open(List<LanInterface> interfaces) async {
+        final controller = AppController(
+          identity: b.identity,
+          trust: b.trust,
+          clipboard: clipboard,
+          discovery: FakeDiscovery(),
+          preferences: b.preferences,
+        )..interfaces = interfaces;
+        addTearDown(controller.dispose);
+        await controller.initialize(discover: false, loadInterfaces: false);
+        return controller;
+      }
+
+      final first = await open([interface]);
+      expect(first.launchAtLogin, isFalse);
+      await first.setLaunchAtLogin(true);
+      expect(clipboard.registered, isTrue);
+      await first.setResumeHosting(true);
+      await first.startHost(interface, port: 0);
+      final port = first.host!.port;
+      await first.quit();
+
+      final reopened = await open([interface]);
+      await eventually(() => reopened.hosting && !reopened.busy);
+      expect(reopened.host!.port, port);
+      expect(reopened.launchAtLogin, isTrue);
+      await reopened.leave();
+
+      final afterStop = await open([interface]);
+      expect(afterStop.hosting, isFalse);
+      expect(afterStop.preferences.containsKey('hostSession'), isFalse);
+    },
+  );
 
   Future<void> restartWithOldText({
     required bool hostReceives,

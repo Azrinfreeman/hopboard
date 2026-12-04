@@ -34,8 +34,53 @@ constexpr UINT kTrayMessage = WM_APP + 41;
 constexpr UINT kNetworkMessage = WM_APP + 42;
 constexpr UINT kImageMessage = WM_APP + 43;
 constexpr UINT kMainTaskMessage = WM_APP + 44;
+constexpr wchar_t kStartupKey[] =
+    L"Software\\Microsoft\\Windows\\CurrentVersion\\Run";
+constexpr wchar_t kStartupValue[] = L"Hopboard";
 using Value = flutter::EncodableValue;
 using Map = flutter::EncodableMap;
+
+std::wstring StartupCommand() {
+  wchar_t executable[32768];
+  const DWORD length = GetModuleFileNameW(nullptr, executable, 32768);
+  if (!length || length >= 32768) {
+    return {};
+  }
+  return L"\"" + std::wstring(executable) + L"\" --start-in-tray";
+}
+
+LSTATUS ReadStartupCommand(std::wstring& command) {
+  wchar_t value[32768];
+  DWORD bytes = sizeof(value);
+  const LSTATUS status = RegGetValueW(HKEY_CURRENT_USER, kStartupKey,
+                                     kStartupValue, RRF_RT_REG_SZ,
+                                     nullptr, value, &bytes);
+  if (status == ERROR_SUCCESS) {
+    command = value;
+  }
+  return status;
+}
+
+LSTATUS WriteStartupCommand(const std::wstring& command, bool enabled) {
+  if (!enabled) {
+    const LSTATUS status =
+        RegDeleteKeyValueW(HKEY_CURRENT_USER, kStartupKey, kStartupValue);
+    return status == ERROR_FILE_NOT_FOUND ? ERROR_SUCCESS : status;
+  }
+  HKEY key;
+  const LSTATUS opened = RegCreateKeyExW(
+      HKEY_CURRENT_USER, kStartupKey, 0, nullptr, 0, KEY_SET_VALUE, nullptr,
+      &key, nullptr);
+  if (opened != ERROR_SUCCESS) {
+    return opened;
+  }
+  const auto bytes = static_cast<DWORD>((command.size() + 1) * sizeof(wchar_t));
+  const LSTATUS status = RegSetValueExW(
+      key, kStartupValue, 0, REG_SZ,
+      reinterpret_cast<const BYTE*>(command.c_str()), bytes);
+  RegCloseKey(key);
+  return status;
+}
 
 std::string Utf8(const std::wstring& value) {
   if (value.empty()) return {};
@@ -256,10 +301,42 @@ ClipboardBridge::ClipboardBridge(HWND window, flutter::BinaryMessenger* messenge
       tray_.hIcon = LoadIconW(GetModuleHandleW(nullptr), MAKEINTRESOURCEW(IDI_APP_ICON));
       wcscpy_s(tray_.szTip, L"Hopboard");
       tray_ready_ = Shell_NotifyIconW(NIM_ADD, &tray_) != FALSE;
-      NotifyIpInterfaceChange(AF_INET, NetworkChanged, window_, FALSE,
+      if (!tray_ready_) {
+        Show();
+      }
+      NotifyIpInterfaceChange(AF_UNSPEC, NetworkChanged, window_, FALSE,
         &network_notification_);
       result->Success();
       DragAcceptFiles(window_, TRUE);
+    } else if (method == "showWindow") {
+      Show();
+      result->Success();
+    } else if (method == "getLaunchAtLogin" || method == "setLaunchAtLogin") {
+      const auto command = StartupCommand();
+      std::wstring current;
+      const auto read = ReadStartupCommand(current);
+      if (command.empty() ||
+          (read != ERROR_SUCCESS && read != ERROR_FILE_NOT_FOUND)) {
+        result->Error("startup", "Could not read Windows startup settings.");
+        return;
+      }
+      const bool matches = _wcsicmp(current.c_str(), command.c_str()) == 0;
+      if (method == "getLaunchAtLogin") {
+        result->Success(Value(matches));
+        return;
+      }
+      const auto* enabled =
+          call.arguments() ? std::get_if<bool>(call.arguments()) : nullptr;
+      if (!enabled) {
+        result->Error("arguments", "A startup preference is required.");
+        return;
+      }
+      if ((*enabled || matches) &&
+          WriteStartupCommand(command, *enabled) != ERROR_SUCCESS) {
+        result->Error("startup", "Could not change Windows startup settings.");
+        return;
+      }
+      result->Success();
     } else if (method == "readClipboard") {
       const auto* args = call.arguments() ? std::get_if<Map>(call.arguments()) : nullptr;
       const bool include_image = args && args->count(Value("includeImage")) &&
@@ -852,6 +929,16 @@ std::optional<LRESULT> ClipboardBridge::Handle(UINT message, WPARAM wparam, LPAR
       HMENU menu = CreatePopupMenu();
       AppendMenuW(menu, MF_STRING, 1, L"Open Hopboard");
       AppendMenuW(menu, MF_STRING, 2, paused_ ? L"Resume sharing" : L"Pause sharing");
+      HMENU pause_menu = CreatePopupMenu();
+      if (pause_menu) {
+        AppendMenuW(pause_menu, MF_STRING, 4, L"5 minutes");
+        AppendMenuW(pause_menu, MF_STRING, 5, L"15 minutes");
+        AppendMenuW(pause_menu, MF_STRING, 6, L"1 hour");
+        if (!AppendMenuW(menu, MF_POPUP, reinterpret_cast<UINT_PTR>(pause_menu),
+                         L"Pause for")) {
+          DestroyMenu(pause_menu);
+        }
+      }
       AppendMenuW(menu, MF_SEPARATOR, 0, nullptr);
       AppendMenuW(menu, MF_STRING, 3, L"Quit");
       POINT point; GetCursorPos(&point); SetForegroundWindow(window_);
@@ -861,6 +948,15 @@ std::optional<LRESULT> ClipboardBridge::Handle(UINT message, WPARAM wparam, LPAR
       if (selected == 1) Show();
       if (selected == 2) Action("pause");
       if (selected == 3) Action("quit");
+      if (selected == 4) {
+        Action("pause5");
+      }
+      if (selected == 5) {
+        Action("pause15");
+      }
+      if (selected == 6) {
+        Action("pause60");
+      }
     }
     return 0;
   }

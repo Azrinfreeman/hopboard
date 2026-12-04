@@ -1,6 +1,6 @@
 # Release preparation
 
-Neither platform is ready for a signed consumer release. Android signing support is implemented, but an owner-held key and real-device acceptance remain required. Windows installers remain unsigned while SignPath setup is pending. This document records preparation, not permission to publish.
+Hopboard 0.3.1 is published. Each new Android candidate needs the owner-held signing key and device acceptance. Windows installers still need Authenticode signing through SignPath. Follow the candidate checks below before publication.
 
 ## Android
 
@@ -27,7 +27,7 @@ Hopboard sends shared content to the trusted session members chosen by the user.
 
 ## Candidate and publication checks
 
-1. Keep `pubspec.yaml` and `applicationVersion` in `lib/core/protocol.dart` synchronized. Increase the build number for Android updates.
+1. Update the version in `pubspec.yaml`. Flutter passes the build name to the updater and peer handshake. Increase the build number for Android updates.
 2. Run `flutter analyze --no-pub` and `flutter test --no-pub --exclude-tags large`. Rerun the large relay when transport changes require it.
 3. Build the Windows installer with `tools/build_windows_installer.ps1`; build Android with the certificate-pinned script described above. Verify hashes and, once Windows signing is configured, Authenticode signatures.
 4. Complete the relevant device acceptance rows against those exact files. A compiled or correctly signed binary alone is not consumer validation.

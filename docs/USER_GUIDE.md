@@ -4,11 +4,13 @@ The [README](../README.md) gives the overview. This guide covers downloading, pa
 
 ## Download
 
-Get the Windows installer from the [0.3.1 release](https://github.com/Azrinfreeman/hopboard/releases/tag/v0.3.1). It includes the seamless clipboard: newest copy wins, files that stream while Explorer pastes, and formatted text. Install it on every PC; earlier releases lack these. The installer has no Authenticode signature, so Windows SmartScreen will warn; check the download against the attached `.sha256` file. Quit Hopboard from its system tray menu before upgrading.
+Get the Windows installer from the [0.3.2 release](https://github.com/Azrinfreeman/hopboard/releases/tag/v0.3.2). It includes the seamless clipboard: newest copy wins, files that stream while Explorer pastes, and formatted text. Install it on every PC; earlier releases lack these. The installer has no Authenticode signature, so Windows SmartScreen will warn; check the download against the attached `.sha256` file. Quit Hopboard from its system tray menu before upgrading.
 
-The Android ARM64 APK (`Hopboard-Android-arm64.apk`) is attached to the same release. It is signed with the owner release key, certificate SHA-256 `9a2bdc94972cbb1a2d58030056c5cf891bc97969c47d6e91ee96fcdcab305ecd`, and installs as `io.github.azrinfreeman.hopboard` (version 0.3.1, versionCode 2016). Verify the file against its `.sha256` and the certificate fingerprint. Physical-device checks are not complete, so treat Android as a preview.
+The Android ARM64 APK (`Hopboard-Android-arm64.apk`) is attached to the [0.3.1 release](https://github.com/Azrinfreeman/hopboard/releases/tag/v0.3.1). It is signed with the owner release key, certificate SHA-256 `9a2bdc94972cbb1a2d58030056c5cf891bc97969c47d6e91ee96fcdcab305ecd`, and installs as `io.github.azrinfreeman.hopboard` (version 0.3.1, versionCode 2016). Verify the file against its `.sha256` and the certificate fingerprint. Physical-device checks are not complete, so treat Android as a preview.
 
 0.3.1 adds the security changes below and is the first release built with the update-signing key pinned in the app. Earlier installs, including any 0.3.0 installed before this release, cannot verify updates, so install 0.3.1 manually once; later updates can then happen in the app.
+
+**Upgrading from 0.3.1 to 0.3.2:** 0.3.2 is signed with a new update-signing key, so the 0.3.1 in-app updater refuses it. Quit Hopboard from the tray, then download and run the 0.3.2 installer manually. Pairings and settings are kept. In-app updates work again from 0.3.2 onward. See the [0.3.2 release notes](releases/v0.3.2.md).
 
 ## Security hardening in 0.3.1
 
@@ -63,7 +65,7 @@ Download and run `Hopboard-Setup-<version>-x64.exe` from the releases page for a
 
 For a portable copy:
 
-Extract `dist/Hopboard-Windows-x64.zip` and run `local_clipboard.exe` from the extracted folder. Keep its DLLs and `data` folder together. The app has no Authenticode signature. A machine without the Visual C++ runtime may need Microsoft's [x64 redistributable](https://learn.microsoft.com/en-us/cpp/windows/latest-supported-vc-redist).
+Extract `dist/Hopboard-Windows-x64.zip` and run `hopboard.exe` from the extracted folder. The published 0.3.1 ZIP uses `local_clipboard.exe`. Keep its DLLs and `data` folder together. The app has no Authenticode signature. A machine without the Visual C++ runtime may need Microsoft's [x64 redistributable](https://learn.microsoft.com/en-us/cpp/windows/latest-supported-vc-redist).
 
 When updating, choose **Quit** from the existing app's tray menu before replacing its folder or opening the new version. Closing its window alone keeps the older process running. Run 0.3.0 or later on every device: older builds lack six-digit pairing, image and file sharing, or the seamless clipboard.
 
@@ -121,9 +123,19 @@ The Windows Update action uses the internet only when pressed and verifies the s
 - Windows DPAPI, Android KeyStore-backed AES-GCM, and iOS Keychain protect stored identity/trust. If that storage becomes unreadable, for example after a Windows password reset, the startup screen offers **Reset this device**, which deletes the identity and pairings so you can pair again. The app does not persist shared clipboard text. Your OS or other clipboard tools may retain their own copies.
 - The host and paired members can read shared content. QR invitations contain a temporary secret; show or transfer them only to the intended device.
 - Discovery uses `_localclip._tcp` and advertises identity/version only. Discovered addresses are checked against the stored certificate pin. Direct invitations remain available when multicast is blocked.
-- v1 accepts private/local IPv4 only. Public addresses, DNS hostnames, IPv6, cloud relays, router forwarding, and automatic host migration are outside this version.
+- The published 0.3.1 release accepts local IPv4 addresses. The development build also allows opt-in VPN address ranges described below.
 
 If connection fails, check the LAN, permissions, host sleep, and selected Wi-Fi adapter. VPNs, guest-network isolation, or an inbound firewall block can interfere. Use a Private-network firewall rule scoped to this app/local subnet; do not disable the firewall. If discovery cannot find a changed host address, update it under **Devices**. A nearby advertisement is used only after the host proves its saved certificate, so a spoofed advertisement cannot redirect or unpair a device. Certificate identity changes require pairing again. A host keeps listening on the adapter chosen at start; to move to another network, stop and restart hosting.
+
+## Windows startup, sharing controls and clipboard history
+
+These controls are available when building the current source. The public download is 0.3.1.
+
+- In **Devices**, enable **Launch in the tray with Windows** to start Hopboard at sign-in. Enable **Resume hosting when Hopboard opens** to restart the last hosted session on its saved adapter and port. **Stop session** clears that saved session. A client still reconnects to its last joined host after Quit.
+- Choose **Pause for** in the Windows tray menu or use the timed options in **Session actions**. The timer pauses sharing and history capture on this device. Connected peers can continue sharing with each other when the host pauses its own clipboard.
+- On the host, use **Devices → This session → Sharing mode** to choose **Send and receive**, **Send only**, **Receive only**, or **Manual send and copy** for a paired device. Manual mode requires a client from the current source. Switching modes applies to future sharing. Clipboard content already delivered to an OS clipboard remains there.
+- For overlay VPN addresses, enable **Allow VPN addresses** in **Devices** before connecting. Select the VPN adapter when starting a session, then enter the host address on the other device. Both ends must enable the option to use `100.64.0.0/10` or `fd00::/8`. To include a port with IPv6, use `[fd7a:115c:a1e0::10]:47321`. Use **Saved hosts → Update address** to fix the route for a paired host. **Use discovery** returns to automatic routing. Certificate verification stays active.
+- On Windows, enable **Clipboard history** in the **Clipboard** tab, then use **View history** to search, copy, or clear entries. Hopboard keeps up to 25 unique local text copies in memory for five minutes. It skips images, files, Hopboard writes, and copies marked private by their source. Turning off the switch or quitting clears all entries. Restoring a history entry copies plain text back to the local clipboard.
 
 ## Build from source
 

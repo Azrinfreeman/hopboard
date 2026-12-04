@@ -8,7 +8,7 @@ Copy something on one PC and your other PCs on the same Wi-Fi get it, ready to p
 
 `Flutter` `Dart` `TLS` `SRP-6a` `mDNS` `C++` `Kotlin` `Windows` `Android`
 
-[**⬇️ Download for Windows and Android (v0.3.1)**](https://github.com/Azrinfreeman/hopboard/releases/latest) · Windows 10 or 11 x64, Android ARM64 (preview)
+[**⬇️ Download for Windows (v0.3.2) and Android (v0.3.1 preview)**](https://github.com/Azrinfreeman/hopboard/releases/latest) · Windows 10 or 11 x64, Android ARM64 (preview)
 
 [![Watch the 60-second Hopboard trailer](docs/media/poster-hero.jpg)](docs/media/Hopboard-Trailer.mp4)
 

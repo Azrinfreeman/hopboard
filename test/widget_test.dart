@@ -71,6 +71,58 @@ void main() {
       'MaterialIcons',
     )..addFont(rootBundle.load('fonts/MaterialIcons-Regular.otf'))).load();
   });
+
+  testWidgets('clipboard tab opens, searches and clears opt-in history', (
+    tester,
+  ) async {
+    final app = await testController(
+      Identity('Preview PC', '', ''),
+      automatic: false,
+    );
+    addTearDown(app.dispose);
+    tester.view.devicePixelRatio = 1;
+    tester.view.physicalSize = const Size(830, 650);
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    await tester.pumpWidget(
+      RepaintBoundary(
+        key: const ValueKey('dashboard-capture'),
+        child: ClipboardApp(controller: app),
+      ),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Clipboard'));
+    await tester.pumpAndSettle();
+    final switchLabel = find.text('Clipboard history');
+    await tester.ensureVisible(switchLabel);
+    await tester.pumpAndSettle();
+    await tester.tap(switchLabel);
+    await tester.pumpAndSettle();
+    expect(app.historyEnabled, isTrue);
+
+    final clipboard = app.clipboard as FakeClipboard;
+    clipboard.userCopy('Paint room reservations');
+    await tester.pump();
+    clipboard.userCopy('Order foam inserts for the samples');
+    await tester.pump();
+    final open = find.text('View history');
+    await tester.ensureVisible(open);
+    await tester.tap(open);
+    await tester.pumpAndSettle();
+    expect(find.text('Paint room reservations'), findsOneWidget);
+    expect(find.text('Order foam inserts for the samples'), findsOneWidget);
+    await _captureDashboard(tester, 'clipboard-history');
+    await tester.enterText(
+      find.widgetWithText(TextField, 'Search copied text'),
+      'foam',
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('Paint room reservations'), findsNothing);
+    expect(find.text('Order foam inserts for the samples'), findsOneWidget);
+    await tester.tap(find.text('Clear history'));
+    await tester.pumpAndSettle();
+    expect(find.text('No recent text copies.'), findsOneWidget);
+  });
   testWidgets(
     'split workspace adapts without losing the draft or copying text',
     (tester) async {

@@ -39,15 +39,15 @@ class UpdateService {
   /// one is pinned here every update is refused.
   static const updateSigningPublicKeyPem = '''
 -----BEGIN PUBLIC KEY-----
-MIIBojANBgkqhkiG9w0BAQEFAAOCAY8AMIIBigKCAYEAjyaQ5c23h7ET/P94KMNX
-ahuDCmeQXDenvLJbDmR3P+G9ES4nsFOeJWc2Z4f0zItISs74hb1moLkX3lSikYxs
-46NYZAK451WfKXu8Cfo8r6cebby+e9Y2gBM4HrLSNgyCiqzVIYzIsQnAUQ1vxT/y
-U4hP3/zA9iV6SVvrPdLXfuPTSO6hVhDeFXy3ncZ2Fvt03dNs2bnImtcgr6BMfOsj
-dwrlNRiuEjHH077+IumndLtL83MpZo8LFDkUdhY1bWmp6U0fVoUdMSabVvAW/m4k
-itNqVNfxvnjd4QH+EK1iF4lzg/4qq196uN5XfzwUXdud5d6s8udItJrgVmKoivb7
-AS+1bPT05YCuqMxvUzYIbQWiRyQMrs0i7uFqHFPJGWmf4UN4oPhD+cVcxAlcEneg
-Gmxt6DcYAnhN61XsTAVhiAsJNggwdbv1pU/N2yotQcyjhIrbY9hAm7ciX1yNvu/M
-VstIi9VAF0fuv4Hkq3m1Barc55MQmBva7vzB4SUK8RQ9AgMBAAE=
+MIIBojANBgkqhkiG9w0BAQEFAAOCAY8AMIIBigKCAYEAkIQ7kzIYxjdEnWWdrPjP
+RCO3qd6SEVwvQxp8btaUMjDQCvs90wF4Qwxv6yWTYAJAldeZFk5PDFx+oThq8QVs
+vQCdHSVw7U8LyVEwmobMoz86UUI8p3GAvFT6AZH+KVoMlPF1KFXd0FWECbbd0O3D
+6uYFhSHNEUMhFH3iX8ucemIRrZrMywtidUlWJehfb7Sp1DrZAfd5w+AaRGapDHsX
+eMQOG3YHA5l77qniLY8PNw+N9p1lti4BNXhQ13DKmQhy8Y9vw5DEld5hxlMsL2i/
+ol/6MOtShmf6amAjk/eqpoariVffeyepgcMdZhySbLakN25mhB7ForEcI/VC7JnS
+K4j4jjuc+R09qZ1uGhOxmk3ioiPYqr/dVgik76uOI9L6kY//9cOSmx0tHJc2I/a0
+tjCu5lNTAhVbBz6IBEg/OhC28QPmTQwNcAMY9l6GbrrEgzAYypRw/V3fJIIbdev1
+k1A+2rPfyr/vWAnwO1juFUgQ8daDRw7y3NriQlCyIlcpAgMBAAE=
 -----END PUBLIC KEY-----
 ''';
 

@@ -5,22 +5,48 @@ import 'dart:math';
 import 'content.dart';
 
 const protocolVersion = 1;
-const applicationVersion = '0.2.2-rc.7';
+const applicationVersion = String.fromEnvironment(
+  'FLUTTER_BUILD_NAME',
+  defaultValue: '0.0.0-dev',
+);
 const maxTextBytes = 64 * 1024;
 const maxFrameBytes = 512 * 1024;
 const itemLifetime = Duration(minutes: 5);
 const serviceType = '_localclip._tcp';
 const defaultPort = 47321;
+const syncPolicyFeature = 'syncPolicy1';
 
-bool isLocalAddress(String value) {
+enum SyncPolicy {
+  bidirectional,
+  sendOnly,
+  receiveOnly,
+  manual;
+
+  static SyncPolicy parse(Object? value) =>
+      values.where((policy) => policy.name == value).firstOrNull ??
+      bidirectional;
+
+  bool get canSend => this != receiveOnly;
+  bool get canReceive => this != sendOnly;
+  bool get canAutoSend => canSend && this != manual;
+  bool get canAutoReceive => canReceive && this != manual;
+}
+
+bool isLocalAddress(String value, {bool allowVpn = false}) {
   final address = InternetAddress.tryParse(value);
-  if (address == null || address.type != InternetAddressType.IPv4) return false;
+  if (address == null) {
+    return false;
+  }
   final bytes = address.rawAddress;
+  if (address.type == InternetAddressType.IPv6) {
+    return allowVpn && bytes[0] == 0xfd;
+  }
   return bytes[0] == 10 ||
       bytes[0] == 127 ||
       bytes[0] == 172 && bytes[1] >= 16 && bytes[1] <= 31 ||
       bytes[0] == 192 && bytes[1] == 168 ||
-      bytes[0] == 169 && bytes[1] == 254;
+      bytes[0] == 169 && bytes[1] == 254 ||
+      allowVpn && bytes[0] == 100 && bytes[1] >= 64 && bytes[1] <= 127;
 }
 
 String randomSecret([int bytes = 32]) {
@@ -132,7 +158,7 @@ class Invitation {
     'invite': secret,
   });
 
-  factory Invitation.parse(String text) {
+  factory Invitation.parse(String text, {bool allowVpn = false}) {
     if (text.length > 4096) {
       throw const FormatException('Invitation is too large.');
     }
@@ -146,9 +172,9 @@ class Invitation {
     }
     final port = data['port'];
     final fp = field(data, 'fingerprint');
-    if (!isLocalAddress(field(data, 'address'))) {
+    if (!isLocalAddress(field(data, 'address'), allowVpn: allowVpn)) {
       throw const FormatException(
-        'Use a local IPv4 address from the host device.',
+        'Use an allowed local address from the host device.',
       );
     }
     if (port is! int ||

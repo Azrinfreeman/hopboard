@@ -26,8 +26,8 @@ if (-not $SkipBuild) {
     & (Join-Path $PSScriptRoot 'build_windows.ps1')
 }
 $bundle = Join-Path $workspace 'build/windows/x64/runner/Release'
-$executable = Join-Path $bundle 'local_clipboard.exe'
-foreach ($required in @('local_clipboard.exe', 'flutter_windows.dll', 'data/app.so', 'data/icudtl.dat')) {
+$executable = Join-Path $bundle 'hopboard.exe'
+foreach ($required in @('hopboard.exe', 'flutter_windows.dll', 'data/app.so', 'data/icudtl.dat')) {
     if (-not (Test-Path -LiteralPath (Join-Path $bundle $required))) {
         throw "Missing Windows release file: $required. Build the release first."
     }
@@ -38,7 +38,14 @@ $fileVersion = '{0}.{1}.{2}.{3}' -f $metadata.FileMajorPart, $metadata.FileMinor
 if ($version -notmatch '^\d+\.\d+\.\d+(?:-[0-9A-Za-z]+(?:[.-][0-9A-Za-z]+)*)?$') { throw 'Unexpected executable version.' }
 
 if (-not $VCRuntimeDirectory) {
-    $candidates = Get-ChildItem -Path "$env:ProgramFiles\Microsoft Visual Studio\*\*\VC\Redist\MSVC\*\x64\Microsoft.VC*.CRT" -Directory -ErrorAction SilentlyContinue |
+    $visualStudioRoots = @(
+        "$env:ProgramFiles\Microsoft Visual Studio",
+        "${env:ProgramFiles(x86)}\Microsoft Visual Studio"
+    )
+    $redistPaths = foreach ($root in $visualStudioRoots) {
+        Join-Path $root '*\*\VC\Redist\MSVC\*\x64\Microsoft.VC*.CRT'
+    }
+    $candidates = Get-ChildItem -Path $redistPaths -Directory -ErrorAction SilentlyContinue |
         Sort-Object LastWriteTime -Descending
     $VCRuntimeDirectory = $candidates | Where-Object {
         Test-Path -LiteralPath (Join-Path $_.FullName 'vcruntime140_1.dll')
@@ -49,7 +56,9 @@ if (-not $VCRuntimeDirectory) { throw 'Pass -VCRuntimeDirectory with the Visual 
 # A fresh staging directory avoids stale files without deleting a prior build.
 $stage = Join-Path $workspace ('build/installer-stage/' + [guid]::NewGuid().ToString('N'))
 New-Item -ItemType Directory -Path $stage -Force | Out-Null
-Copy-Item -Path (Join-Path $bundle '*') -Destination $stage -Recurse
+Get-ChildItem -LiteralPath $bundle |
+    Where-Object { $_.Name -ne 'local_clipboard.exe' } |
+    Copy-Item -Destination $stage -Recurse
 foreach ($runtime in @('msvcp140.dll', 'vcruntime140.dll', 'vcruntime140_1.dll')) {
     $source = Join-Path $VCRuntimeDirectory $runtime
     if (-not (Test-Path -LiteralPath $source)) { throw "Missing x64 CRT redistributable: $source" }

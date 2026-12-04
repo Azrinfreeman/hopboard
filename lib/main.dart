@@ -1,7 +1,10 @@
+import 'dart:io';
+
 import 'package:flutter/material.dart';
 
 import 'app/controller.dart';
 import 'app/ui.dart';
+import 'platform/clipboard_bridge.dart';
 
 void main() {
   WidgetsFlutterBinding.ensureInitialized();
@@ -15,8 +18,20 @@ class _Bootstrap extends StatefulWidget {
 }
 
 class _BootstrapState extends State<_Bootstrap> {
-  late Future<AppController> _load = AppController.load();
+  late Future<AppController> _load = _open();
   AppController? _controller;
+
+  Future<AppController> _open() async {
+    try {
+      return await AppController.load();
+    } catch (_) {
+      if (Platform.isWindows) {
+        await ClipboardBridge().showWindow().catchError((Object _) {});
+      }
+      rethrow;
+    }
+  }
+
   @override
   void dispose() {
     _controller?.dispose();
@@ -51,11 +66,7 @@ class _BootstrapState extends State<_Bootstrap> {
       ),
     );
     if (confirmed != true || !mounted) return;
-    setState(
-      () => _load = AppController.resetStorage().then(
-        (_) => AppController.load(),
-      ),
-    );
+    setState(() => _load = AppController.resetStorage().then((_) => _open()));
   }
 
   @override
@@ -113,8 +124,7 @@ class _BootstrapState extends State<_Bootstrap> {
                           ),
                           const SizedBox(height: 20),
                           FilledButton(
-                            onPressed: () =>
-                                setState(() => _load = AppController.load()),
+                            onPressed: () => setState(() => _load = _open()),
                             child: const Text('Try again'),
                           ),
                           if (snapshot.error is StorageFailure) ...[

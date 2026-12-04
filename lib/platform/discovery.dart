@@ -9,14 +9,15 @@ class LanInterface {
   LanInterface(this.name, this.address);
   final String name;
   final String address;
-  static Future<List<LanInterface>> list() async {
+  static Future<List<LanInterface>> list({bool allowVpn = false}) async {
     final interfaces = await NetworkInterface.list(
-      type: InternetAddressType.IPv4,
+      type: allowVpn ? InternetAddressType.any : InternetAddressType.IPv4,
     );
     return [
       for (final interface in interfaces)
         for (final address in interface.addresses)
-          if (!address.isLoopback && isLocalAddress(address.address))
+          if (!address.isLoopback &&
+              isLocalAddress(address.address, allowVpn: allowVpn))
             LanInterface(interface.name, address.address),
     ];
   }

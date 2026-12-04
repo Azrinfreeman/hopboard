@@ -69,6 +69,15 @@ class ClipboardBridge {
 
   bool get supportsAutomatic => Platform.isWindows || Platform.isAndroid;
   bool get supportsBackgroundReceive => Platform.isAndroid;
+  bool get supportsWindowsStartup => Platform.isWindows;
+
+  Future<bool> getLaunchAtLogin() async =>
+      await channel.invokeMethod<bool>('getLaunchAtLogin') ?? false;
+
+  Future<void> setLaunchAtLogin(bool enabled) =>
+      channel.invokeMethod<void>('setLaunchAtLogin', enabled);
+
+  Future<void> showWindow() => channel.invokeMethod<void>('showWindow');
 
   /// The clipboard's last-change time, never its contents. Null if unreadable.
   Future<int?> clipboardStamp() async {
