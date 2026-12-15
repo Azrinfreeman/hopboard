@@ -1,6 +1,6 @@
 # Project status
 
-Current source: **0.3.2+17**. Published: Windows installer and release-signed Android ARM64 APK on the [v0.3.1 release](https://github.com/Azrinfreeman/hopboard/releases/tag/v0.3.1).
+Current source: **0.3.2+17**. Published: Windows installer on the [v0.3.2 release](https://github.com/Azrinfreeman/hopboard/releases/tag/v0.3.2) and release-signed Android ARM64 preview APK on the [v0.3.1 release](https://github.com/Azrinfreeman/hopboard/releases/tag/v0.3.1).
 
 ## Done
 
@@ -12,7 +12,7 @@ Current source: **0.3.2+17**. Published: Windows installer and release-signed An
 - Android release signing with an owner-held key.
 - 60-second trailer (`video/hopboard-trailer`, published at `docs/media/Hopboard-Trailer.mp4`).
 
-The 184-test Flutter suite passed during development, including the 1 GiB relay stress test. The final sharing-policy change passed all 183 non-stress tests. Local Tailscale IPv4 and IPv6 checks covered pinned TLS pairing and text sharing on one PC. On the installed Windows candidate, a previously paired device sent distinct test text to the Windows clipboard over LAN, Tailscale IPv4 and Tailscale IPv6.
+The 184-test Flutter suite passed during development, including the 1 GiB relay stress test. The final sharing-policy change passed all 183 non-stress tests (re-verified clean with `flutter analyze --no-pub` and 183 passing non-stress tests on 2026-12-15). Local Tailscale IPv4 and IPv6 checks covered pinned TLS pairing and text sharing on one PC. On the installed Windows candidate, a previously paired device sent distinct test text to the Windows clipboard over LAN, Tailscale IPv4 and Tailscale IPv6.
 
 ## Physical testing
 

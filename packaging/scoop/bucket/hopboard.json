@@ -1,0 +1,32 @@
+{
+    "version": "0.3.3",
+    "description": "Local Wi-Fi clipboard sharing for Windows and Android.",
+    "homepage": "https://azrinfreeman.github.io/hopboard/",
+    "license": "MIT",
+    "architecture": {
+        "64bit": {
+            "url": "https://github.com/Azrinfreeman/hopboard/releases/download/v0.3.3/Hopboard-Windows-0.3.3-x64.zip",
+            "hash": "REPLACE_WITH_0_3_3_PORTABLE_ZIP_SHA256"
+        }
+    },
+    "bin": "hopboard.exe",
+    "shortcuts": [
+        [
+            "hopboard.exe",
+            "Hopboard"
+        ]
+    ],
+    "checkver": {
+        "github": "https://github.com/Azrinfreeman/hopboard"
+    },
+    "autoupdate": {
+        "architecture": {
+            "64bit": {
+                "url": "https://github.com/Azrinfreeman/hopboard/releases/download/v$version/Hopboard-Windows-$version-x64.zip",
+                "hash": {
+                    "url": "$url.sha256"
+                }
+            }
+        }
+    }
+}

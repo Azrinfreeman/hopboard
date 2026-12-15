@@ -1,0 +1,68 @@
+name: Bug report
+description: Report a problem in Hopboard (do not include private clipboard text or passwords)
+title: "[Bug]: "
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for reporting an issue.
+        **Privacy reminder:** Never paste passwords, pairing codes, private clipboard text, or sensitive file names into this form.
+  - type: input
+    id: version
+    attributes:
+      label: Hopboard version
+      description: Version shown in the app or release tag (e.g. 0.3.2 on Windows, 0.3.1 on Android).
+      placeholder: "0.3.2"
+    validations:
+      required: true
+  - type: dropdown
+    id: platform
+    attributes:
+      label: Platform and role
+      options:
+        - Windows 11 (Host)
+        - Windows 11 (Client)
+        - Windows 10 (Host)
+        - Windows 10 (Client)
+        - Android (Client)
+        - Android (Host)
+        - Multiple devices (describe below)
+    validations:
+      required: true
+  - type: dropdown
+    id: install_method
+    attributes:
+      label: How was Hopboard installed?
+      options:
+        - Windows installer (.exe from GitHub Releases)
+        - WinGet
+        - Scoop
+        - Portable ZIP
+        - Android APK
+        - Built from source
+    validations:
+      required: true
+  - type: textarea
+    id: what_happened
+    attributes:
+      label: What happened?
+      description: Describe what went wrong and what you expected instead.
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      description: Short steps that reproduce the issue.
+      placeholder: |
+        1. Start a session on PC A...
+        2. Enable automatic clipboard sharing...
+        3. Copy...
+    validations:
+      required: true
+  - type: textarea
+    id: network_context
+    attributes:
+      label: Network or app context (optional)
+      description: Mention if you are on corporate/guest Wi-Fi, Tailscale/VPN, or using a specific third-party app (e.g. a password manager or Office app).

@@ -1,0 +1,11 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Questions & Ideas (Discussions)
+    url: https://github.com/Azrinfreeman/hopboard/discussions
+    about: Ask usage questions, share feedback, or propose ideas before filing an issue.
+  - name: Security Vulnerability
+    url: https://github.com/Azrinfreeman/hopboard/security/advisories/new
+    about: Report a security issue privately instead of opening a public issue.
+  - name: Setup & Troubleshooting Guide
+    url: https://github.com/Azrinfreeman/hopboard/blob/main/docs/USER_GUIDE.md
+    about: Check pairing, firewall, Windows tray, and Android sharing instructions.

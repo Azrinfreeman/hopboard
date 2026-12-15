@@ -1,0 +1,36 @@
+name: Feature request
+description: Suggest an improvement or new capability for Hopboard
+title: "[Feature]: "
+labels: ["enhancement"]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: What problem does this solve?
+      description: Describe the workflow gap or friction you ran into.
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Proposed behavior
+      description: Describe how you expect Hopboard to behave.
+    validations:
+      required: true
+  - type: dropdown
+    id: platforms
+    attributes:
+      label: Relevant platform(s)
+      multiple: true
+      options:
+        - Windows
+        - Android
+        - iOS
+        - Packaging / Documentation
+    validations:
+      required: true
+  - type: textarea
+    id: privacy_notes
+    attributes:
+      label: Local-only / privacy considerations (optional)
+      description: Hopboard works over the local network with no cloud server. Note any permissions or storage trade-offs if applicable.

@@ -1,0 +1,58 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  analyze-and-test:
+    name: Analyze and test
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          flutter-version: "3.47.9"
+          cache: true
+      - name: Install dependencies
+        run: flutter pub get
+      - name: Static analysis
+        run: flutter analyze --no-pub
+      - name: Run automated tests
+        run: flutter test --no-pub --exclude-tags large
+
+  build-windows:
+    name: Build Windows release
+    runs-on: windows-latest
+    needs: analyze-and-test
+    steps:
+      - uses: actions/checkout@v7
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          flutter-version: "3.47.9"
+          cache: true
+      - name: Install dependencies
+        run: flutter pub get
+      - name: Build Windows release binary
+        run: flutter build windows --release --no-pub
+      - name: Verify staged release files
+        shell: pwsh
+        run: |
+          $bundle = "build/windows/x64/runner/Release"
+          foreach ($file in @("hopboard.exe", "flutter_windows.dll", "data/app.so", "data/icudtl.dat")) {
+            if (-not (Test-Path -LiteralPath (Join-Path $bundle $file))) {
+              throw "Missing expected release artifact: $file"
+            }
+          }

@@ -74,8 +74,8 @@ One device hosts and up to seven others join. Every copy goes through the host, 
 
 ## Testing and current status
 
-- `flutter analyze` is clean and **176 automated tests** pass, covering real TLS connections, clipboard races, pairing, reconnection and attack cases such as spoofed hosts, guessed codes and connection floods.
-- The 0.3.1 Windows installer and Android APK were tested on my own Windows PCs and Android phone.
+- `flutter analyze` is clean and **183 non-stress automated tests** pass (184 total including the `large` 1 GiB relay stress test), covering real TLS connections, clipboard races, pairing, reconnection, clipboard history and attack cases such as spoofed hosts, guessed codes and connection floods.
+- The 0.3.2 Windows installer (upgraded over 0.3.1) and 0.3.1 Android preview APK were tested on my own Windows PCs and Android phone.
 - **Not yet verified:** iPhone (source only, never built), more third-party password managers, and long sessions with many devices.
 - No independent security audit. The Windows installer has no Authenticode signature, so SmartScreen will warn.
 
@@ -89,7 +89,7 @@ The [user guide](docs/USER_GUIDE.md) covers pairing, every feature, the Android 
 
 For publishing and search visibility, see the [Google indexing guide](docs/tutorial/google-indexing-and-seo-guide.md) or [download the PDF](docs/tutorial/Hopboard-Google-Indexing-Guide.pdf).
 
-**Build from source:** install Flutter 3.47.6, then run:
+**Build from source:** install Flutter 3.47.9, then run:
 
 ```powershell
 flutter pub get
@@ -118,6 +118,12 @@ flutter test
 | `windows/`, `android/`, `ios/` | Native C++, Kotlin and Swift adapters |
 | `test/`, `integration_test/` | Automated tests, including real TLS loopback sessions |
 | `tools/` | Build, installer and update-signing scripts |
+
+## Contributing and security
+
+- **Contributing:** see [CONTRIBUTING.md](CONTRIBUTING.md) for setup, tests, PR expectations, and the [Code of Conduct](CODE_OF_CONDUCT.md).
+- **Security:** report vulnerabilities privately using [SECURITY.md](SECURITY.md) rather than opening a public issue.
+- **Release history:** see [CHANGELOG.md](CHANGELOG.md).
 
 ## License
 

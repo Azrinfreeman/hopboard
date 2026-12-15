@@ -1,0 +1,25 @@
+# yaml-language-server: $schema=https://aka.ms/winget-manifest.installer.1.10.0.schema.json
+
+PackageIdentifier: Azrinfreeman.Hopboard
+PackageVersion: 0.3.2
+Platform:
+  - Windows.Desktop
+MinimumOSVersion: 10.0.0.0
+InstallerType: inno
+Scope: user
+InstallModes:
+  - interactive
+  - silent
+  - silentWithProgress
+UpgradeBehavior: install
+AppsAndFeaturesEntries:
+  - DisplayName: Hopboard
+    Publisher: Hopboard
+    ProductCode: '{B20BE21D-731B-4DE3-9574-4495880285C0}_is1'
+    InstallerType: inno
+Installers:
+  - Architecture: x64
+    InstallerUrl: https://github.com/Azrinfreeman/hopboard/releases/download/v0.3.2/Hopboard-Setup-0.3.2-x64.exe
+    InstallerSha256: A29F15F41F0BEE17437F4D8140141E10743B8E08C6587E8423D7861C072C945A
+ManifestType: installer
+ManifestVersion: 1.10.0
