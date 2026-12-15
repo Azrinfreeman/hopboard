@@ -28,6 +28,7 @@ class ClipboardBridge {
   DWORD own_revision_ = 0;
   bool paused_ = false;
   bool tray_ready_ = false;
+  bool quitting_ = false;
   HANDLE network_notification_ = nullptr;
   NOTIFYICONDATAW tray_{};
   std::unique_ptr<flutter::MethodChannel<flutter::EncodableValue>> channel_;

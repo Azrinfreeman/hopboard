@@ -23,8 +23,8 @@ UninstallDisplayIcon={app}\hopboard.exe
 Compression=lzma2
 SolidCompression=yes
 WizardStyle=modern
-AppMutex=Local\LocalClipboard.v1
-CloseApplications=no
+CloseApplications=yes
+CloseApplicationsFilter=*.exe,*.dll
 RestartApplications=no
 SetupLogging=yes
 
@@ -57,6 +57,9 @@ Type: filesandordirs; Name: "{localappdata}\LocalClipboard\Updates"
 const
   RunKey = 'Software\Microsoft\Windows\CurrentVersion\Run';
   HopboardUninstallKey = 'Software\Microsoft\Windows\CurrentVersion\Uninstall\{B20BE21D-731B-4DE3-9574-4495880285C0}_is1';
+  HopboardMutex = 'Local\LocalClipboard.v1';
+  WmEndSession = $0016;
+  EndSessionCloseApp = 1;
 
 var
   PreviousInstall: String;
@@ -65,6 +68,36 @@ function InitializeSetup(): Boolean;
 begin
   RegQueryStringValue(HKCU64, HopboardUninstallKey, 'InstallLocation', PreviousInstall);
   Result := True;
+end;
+
+function InitializeUninstall(): Boolean;
+var
+  AppWindow: HWND;
+  WaitedMs: Integer;
+begin
+  if CheckForMutexes(HopboardMutex) then
+  begin
+    AppWindow := FindWindowByWindowName('Hopboard');
+    if AppWindow <> 0 then
+    begin
+      PostMessage(AppWindow, WmEndSession, 1, EndSessionCloseApp);
+      WaitedMs := 0;
+      while CheckForMutexes(HopboardMutex) and (WaitedMs < 5000) do
+      begin
+        Sleep(100);
+        WaitedMs := WaitedMs + 100;
+      end;
+    end;
+  end;
+
+  if CheckForMutexes(HopboardMutex) then
+  begin
+    if not UninstallSilent then
+      MsgBox('Hopboard is running. Choose Quit from its system tray menu, then try uninstalling again.', mbError, MB_OK);
+    Result := False;
+  end
+  else
+    Result := True;
 end;
 
 function IsFreshInstall(): Boolean;

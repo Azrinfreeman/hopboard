@@ -21,6 +21,7 @@ class _PermissionDeniedClipboard extends FakeClipboard {
 
 class _WindowsStartupClipboard extends FakeClipboard {
   bool registered = false;
+  int quits = 0;
 
   @override
   bool get supportsWindowsStartup => true;
@@ -34,7 +35,9 @@ class _WindowsStartupClipboard extends FakeClipboard {
   }
 
   @override
-  Future<void> quit() async {}
+  Future<void> quit() async {
+    quits++;
+  }
 }
 
 // Hold only the host controller's acknowledgement; transport and state
@@ -120,6 +123,8 @@ void main() {
       await first.startHost(interface, port: 0);
       final port = first.host!.port;
       await first.quit();
+      await first.quit();
+      expect(clipboard.quits, 1);
 
       final reopened = await open([interface]);
       await eventually(() => reopened.hosting && !reopened.busy);

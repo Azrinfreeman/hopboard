@@ -923,6 +923,16 @@ std::optional<LRESULT> ClipboardBridge::Handle(UINT message, WPARAM wparam, LPAR
     channel_->InvokeMethod("networkChanged", std::make_unique<Value>()); return 0;
   }
   if (message == WM_CLOSE && tray_ready_) { ShowWindow(window_, SW_HIDE); return 0; }
+  if (message == WM_QUERYENDSESSION) {
+    return TRUE;
+  }
+  if (message == WM_ENDSESSION) {
+    if (wparam != 0 && !quitting_) {
+      quitting_ = true;
+      Action("quit");
+    }
+    return 0;
+  }
   if (message == kTrayMessage) {
     if (lparam == WM_LBUTTONUP || lparam == WM_LBUTTONDBLCLK) Show();
     if (lparam == WM_RBUTTONUP) {
@@ -947,7 +957,10 @@ std::optional<LRESULT> ClipboardBridge::Handle(UINT message, WPARAM wparam, LPAR
       DestroyMenu(menu);
       if (selected == 1) Show();
       if (selected == 2) Action("pause");
-      if (selected == 3) Action("quit");
+      if (selected == 3 && !quitting_) {
+        quitting_ = true;
+        Action("quit");
+      }
       if (selected == 4) {
         Action("pause5");
       }

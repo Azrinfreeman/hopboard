@@ -3286,6 +3286,9 @@ class AppController extends ChangeNotifier {
   }
 
   Future<void> quit() async {
+    if (_quitting) {
+      return;
+    }
     _quitting = true;
     clearHistory();
     _pauseTimer?.cancel();

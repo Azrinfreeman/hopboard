@@ -15,6 +15,11 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 ### Fixed
 
 - Handle Windows 8.3 short paths (such as `RUNNER~1` in `TEMP`) when verifying that the file receive cache contains no symbolic links or junctions.
+- Support graceful shutdown via Windows Restart Manager (`WM_QUERYENDSESSION` / `WM_ENDSESSION`) and installer/uninstaller coordination for silent upgrades (`#5`).
+
+### Security
+
+- Updated Remotion dependencies in `video/hopboard-trailer` to `^4.0.550` (`npm audit` reports 0 vulnerabilities).
 
 ## [0.3.2] - 2026-12-04
 
