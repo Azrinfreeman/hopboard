@@ -45,7 +45,7 @@ Turn Hopboard from a solo-maintained repository (0 stars, 0 open issues, 42% Git
   3. `#3` Tools: add a release version consistency check script (`pubspec.yaml`, `README.md`, `site/index.html`, `tools/`).
   4. `#4` Diagnostics: copy a non-sensitive troubleshooting summary for bug reports (`lib/app/controller.dart`, `lib/app/ui.dart`).
   5. `#5` Windows installer: support graceful shutdown during silent WinGet upgrades (`tools/windows_installer.iss`, `windows/runner/clipboard_bridge.cpp`).
-- Remaining owner action in Phase 1: push local commits to `main`, verify `ci.yml` green, pin `hopboard` on GitHub profile, and confirm `docs/diagrams/hopboard-social-preview.jpg` social preview.
+- Remaining owner action in Phase 1: pin `hopboard` on GitHub profile and confirm `docs/diagrams/hopboard-social-preview.jpg` social preview. (Community files, `ci.yml` passing on `windows-latest`, 100% Community Profile, Discussions, Private Vulnerability Reporting, Dependabot alerts, and issues `#1`–`#5` are complete.)
 
 **Verification:** `flutter analyze --no-pub` passes; `flutter test --no-pub --exclude-tags large` passes (183 tests); `ci.yml` passes on `main` and a test PR; `gh api repos/Azrinfreeman/hopboard/community/profile` returns `health_percentage: 100`.
 

@@ -9,7 +9,12 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 ### Added
 
 - Contributor governance and documentation: `CONTRIBUTING.md`, `SECURITY.md`, `CODE_OF_CONDUCT.md`, `CHANGELOG.md`, GitHub issue forms, and a pull request template.
-- GitHub Actions CI workflow running `flutter analyze`, `flutter test --exclude-tags large`, and Windows release build verification.
+- GitHub Actions CI workflow running `flutter analyze`, `flutter test --exclude-tags large`, and Windows release build verification on `windows-latest`.
+- CRT-bundled versioned Windows portable ZIP output in `tools/build_windows.ps1`, plus `Azrinfreeman.Hopboard` WinGet manifests and `Azrinfreeman/scoop-bucket` template under `packaging/`.
+
+### Fixed
+
+- Handle Windows 8.3 short paths (such as `RUNNER~1` in `TEMP`) when verifying that the file receive cache contains no symbolic links or junctions.
 
 ## [0.3.2] - 2026-12-04
 
