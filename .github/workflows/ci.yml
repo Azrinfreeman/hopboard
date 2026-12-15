@@ -15,9 +15,9 @@ concurrency:
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
-  analyze-and-test:
-    name: Analyze and test
-    runs-on: ubuntu-latest
+  windows-ci:
+    name: Analyze, test, and build Windows
+    runs-on: windows-latest
     steps:
       - uses: actions/checkout@v7
       - uses: subosito/flutter-action@v2
@@ -31,20 +31,6 @@ jobs:
         run: flutter analyze --no-pub
       - name: Run automated tests
         run: flutter test --no-pub --exclude-tags large
-
-  build-windows:
-    name: Build Windows release
-    runs-on: windows-latest
-    needs: analyze-and-test
-    steps:
-      - uses: actions/checkout@v7
-      - uses: subosito/flutter-action@v2
-        with:
-          channel: stable
-          flutter-version: "3.47.9"
-          cache: true
-      - name: Install dependencies
-        run: flutter pub get
       - name: Build Windows release binary
         run: flutter build windows --release --no-pub
       - name: Verify staged release files
