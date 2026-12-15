@@ -154,16 +154,36 @@ void main() {
     },
   );
 
-  test('symbolic link roots are rejected', () async {
+  test('symbolic link roots and cache links are rejected', () async {
     final file = await File('${workspace.path}/original')
         .writeAsString('secret');
+    final targetDir = await Directory('${workspace.path}/target').create();
     final link = Link('${workspace.path}/link');
+    final cacheLink = Link('${workspace.path}/cache-link');
     try {
       await link.create(file.path);
+      await cacheLink.create(targetDir.path);
     } on FileSystemException {
       return;
     }
     await expectLater(FileContent.create([link.path]), throwsFormatException);
+    final manifest = FileManifest.fromJson({
+      'entries': [
+        {'i': 0, 'path': 'a', 'size': 1},
+      ],
+      'roots': ['a'],
+      'totalBytes': 1,
+      'fileCount': 1,
+    });
+    await expectLater(
+      ReceivedFiles.receive(
+        Directory(cacheLink.path),
+        manifest,
+        (_, write) async => write([0]),
+        check: () {},
+      ),
+      throwsA(isA<FileSystemException>()),
+    );
   });
 
   test(

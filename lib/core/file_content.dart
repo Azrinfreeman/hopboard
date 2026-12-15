@@ -135,6 +135,27 @@ Future<void> checkFileCacheSpace(
   }
 }
 
+/// Verifies that [cache] and its ancestors contain no links, then returns its canonical directory.
+Future<Directory> _resolveSafeCacheDirectory(Directory cache) async {
+  await cache.create(recursive: true);
+  var current = Directory(cache.absolute.uri.normalizePath().toFilePath());
+  while (true) {
+    final type = await FileSystemEntity.type(
+      current.path,
+      followLinks: false,
+    );
+    if (type != FileSystemEntityType.directory) {
+      throw const FileSystemException('Receive cache must not contain links.');
+    }
+    final parent = current.parent;
+    if (parent.path == current.path) {
+      break;
+    }
+    current = parent;
+  }
+  return Directory(await cache.resolveSymbolicLinks());
+}
+
 /// Each transfer owns a new directory; failures never expose partial roots.
 class ReceivedFiles {
   ReceivedFiles(this.directory, this.roots);
@@ -155,17 +176,9 @@ class ReceivedFiles {
   }) async {
     // Revalidate callers too, before creating anything on disk.
     manifest = FileManifest.fromJson(manifest.toJson());
-    await cache.create(recursive: true);
-    if (await FileSystemEntity.type(cache.path, followLinks: false) !=
-            FileSystemEntityType.directory ||
-        Directory(await cache.resolveSymbolicLinks()).absolute.uri
-                .toString()
-                .toLowerCase() !=
-            cache.absolute.uri.toString().toLowerCase()) {
-      throw const FileSystemException('Receive cache must not contain links.');
-    }
-    final dir = await cache.createTemp('item-');
-    final staging = await cache.createTemp('partial-');
+    final safeCache = await _resolveSafeCacheDirectory(cache);
+    final dir = await safeCache.createTemp('item-');
+    final staging = await safeCache.createTemp('partial-');
     var received = 0;
     try {
       for (var position = 0; position < manifest.entries.length; position++) {
