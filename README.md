@@ -8,7 +8,7 @@ Copy something on one PC and your other PCs on the same Wi-Fi get it, ready to p
 
 `Flutter` `Dart` `TLS` `SRP-6a` `mDNS` `C++` `Kotlin` `Windows` `Android`
 
-[**⬇️ Download for Windows (v0.3.2)**](https://github.com/Azrinfreeman/hopboard/releases/tag/v0.3.2) · Windows 10 or 11 x64 · [**Android preview (v0.3.1)**](https://github.com/Azrinfreeman/hopboard/releases/tag/v0.3.1) · ARM64
+[**⬇️ Download for Windows (v0.3.3)**](https://github.com/Azrinfreeman/hopboard/releases/tag/v0.3.3) · Windows 10 or 11 x64 · [**Android preview (v0.3.3)**](https://github.com/Azrinfreeman/hopboard/releases/tag/v0.3.3) · ARM64
 
 [![Watch the 60-second Hopboard trailer](docs/media/poster-hero.jpg)](docs/media/Hopboard-Trailer.mp4)
 
@@ -83,7 +83,7 @@ Details are in [STATUS.md](STATUS.md).
 
 ## Get started
 
-**Use it:** download the installer from [Releases](https://github.com/Azrinfreeman/hopboard/releases/latest) and run it on each PC. Check it against the attached `.sha256` file. Connect the devices to the same Wi-Fi, choose **Start session** on one PC, then **Add device** and enter the six-digit code on the other. Turn on **Automatic clipboard sharing** on both, then copy and paste as usual. The Android APK is a preview and is on the [v0.3.1 release](https://github.com/Azrinfreeman/hopboard/releases/tag/v0.3.1).
+**Use it:** download the installer from [Releases](https://github.com/Azrinfreeman/hopboard/releases/latest) and run it on each PC. Check it against the attached `.sha256` file. Connect the devices to the same Wi-Fi, choose **Start session** on one PC, then **Add device** and enter the six-digit code on the other. Turn on **Automatic clipboard sharing** on both, then copy and paste as usual. Scoop: `scoop bucket add azrinfreeman https://github.com/Azrinfreeman/scoop-bucket` then `scoop install hopboard`. The Android APK is a preview on the [v0.3.3 release](https://github.com/Azrinfreeman/hopboard/releases/tag/v0.3.3); it is signed with a new key, so uninstall any earlier Android build first.
 
 The [user guide](docs/USER_GUIDE.md) covers pairing, every feature, the Android steps, firewall settings and signed updates.
 
