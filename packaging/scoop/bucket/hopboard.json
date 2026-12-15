@@ -6,7 +6,7 @@
     "architecture": {
         "64bit": {
             "url": "https://github.com/Azrinfreeman/hopboard/releases/download/v0.3.3/Hopboard-Windows-0.3.3-x64.zip",
-            "hash": "REPLACE_WITH_0_3_3_PORTABLE_ZIP_SHA256"
+            "hash": "69def81f09f93e1f01bf2bc9d1fa4c389f29c58682015c1bcab6115f90c0af4d"
         }
     },
     "bin": "hopboard.exe",
