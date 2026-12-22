@@ -53,9 +53,9 @@ class _HistoryDialogState extends State<HistoryDialog> {
     listenable: widget.controller,
     builder: (context, _) {
       final entries = widget.controller.historyEntries;
-      final matches = entries.where(
-        (entry) => entry.text.toLowerCase().contains(_query),
-      );
+      final matches = entries
+          .where((entry) => entry.text.toLowerCase().contains(_query))
+          .toList();
       return AlertDialog(
         scrollable: true,
         title: const Text('Clipboard history'),
@@ -71,6 +71,11 @@ class _HistoryDialogState extends State<HistoryDialog> {
                 ),
                 onChanged: (value) =>
                     setState(() => _query = value.trim().toLowerCase()),
+                onSubmitted: (_) {
+                  if (!_copying && matches.isNotEmpty) {
+                    _copy(matches.first);
+                  }
+                },
               ),
               const SizedBox(height: 12),
               if (_error case final error?)
@@ -93,6 +98,7 @@ class _HistoryDialogState extends State<HistoryDialog> {
                 for (final entry in matches)
                   ListTile(
                     contentPadding: EdgeInsets.zero,
+                    onTap: _copying ? null : () => _copy(entry),
                     title: Text(
                       _preview(entry.text),
                       maxLines: 2,

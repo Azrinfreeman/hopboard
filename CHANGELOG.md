@@ -6,6 +6,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+### Added
+
+- Windows **Clipboard history** dialog: press `Enter` in the search field to copy the first matching entry, or click/tap any history row directly (`#1`).
+
 ## [0.3.3] - 2026-12-15
 
 ### Added

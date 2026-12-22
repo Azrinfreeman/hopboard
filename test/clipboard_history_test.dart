@@ -1,9 +1,11 @@
 import 'dart:async';
 
+import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:local_clipboard/app/controller.dart';
 import 'package:local_clipboard/core/identity.dart';
 import 'package:local_clipboard/features/history/clipboard_history.dart';
+import 'package:local_clipboard/features/history/history_dialog.dart';
 
 import 'support.dart';
 
@@ -107,5 +109,92 @@ void main() {
     await tester.pump();
     expect(app.historyEntries.single.text, 'after pause');
     app.clearHistory();
+  });
+
+  testWidgets('HistoryDialog copies first matching entry on Enter', (
+    tester,
+  ) async {
+    final app = await testController(Identity('pc', '', ''), automatic: false);
+    addTearDown(app.dispose);
+    final clipboard = app.clipboard as FakeClipboard;
+    await app.setHistoryEnabled(true);
+    clipboard.userCopy('alpha snippet');
+    await tester.pump();
+    clipboard.userCopy('beta snippet');
+    await tester.pump();
+    clipboard.userCopy('alphabet soup');
+    await tester.pump();
+
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Builder(
+          builder: (context) => Scaffold(
+            body: ElevatedButton(
+              onPressed: () => showDialog<void>(
+                context: context,
+                builder: (_) => HistoryDialog(controller: app),
+              ),
+              child: const Text('Open history'),
+            ),
+          ),
+        ),
+      ),
+    );
+
+    await tester.tap(find.text('Open history'));
+    await tester.pumpAndSettle();
+    expect(find.byType(HistoryDialog), findsOneWidget);
+
+    // Filter to entries matching "beta" and submit with Enter.
+    await tester.enterText(find.byType(TextField), 'beta');
+    await tester.pump();
+    await tester.testTextInput.receiveAction(TextInputAction.done);
+    await tester.pumpAndSettle();
+
+    expect(clipboard.text, 'beta snippet');
+    expect(find.byType(HistoryDialog), findsNothing);
+  });
+
+  testWidgets('HistoryDialog copies tapped row and closes', (tester) async {
+    final app = await testController(Identity('pc', '', ''), automatic: false);
+    addTearDown(app.dispose);
+    final clipboard = app.clipboard as FakeClipboard;
+    await app.setHistoryEnabled(true);
+    clipboard.userCopy('older row item');
+    await tester.pump();
+    clipboard.userCopy('newer row item');
+    await tester.pump();
+
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Builder(
+          builder: (context) => Scaffold(
+            body: ElevatedButton(
+              onPressed: () => showDialog<void>(
+                context: context,
+                builder: (_) => HistoryDialog(controller: app),
+              ),
+              child: const Text('Open history'),
+            ),
+          ),
+        ),
+      ),
+    );
+
+    await tester.tap(find.text('Open history'));
+    await tester.pumpAndSettle();
+
+    // Tap the ListTile row text directly rather than the trailing IconButton.
+    await tester.tap(find.text('older row item'));
+    await tester.pumpAndSettle();
+
+    expect(clipboard.text, 'older row item');
+    expect(find.byType(HistoryDialog), findsNothing);
+    for (final key in app.preferences.getKeys()) {
+      expect(
+        app.preferences.get(key),
+        isNot(anyOf('older row item', 'newer row item')),
+      );
+    }
   });
 }
